@@ -1,0 +1,52 @@
+import { AiService } from '../application/ai.service';
+import { GenerateQuizDto } from './dto/generate-quiz.dto';
+export declare class AiController {
+    private readonly aiService;
+    constructor(aiService: AiService);
+    generateQuiz(req: any, generateQuizDto: GenerateQuizDto): Promise<{
+        success: boolean;
+        generatedCount: number;
+        questions: ({
+            options: {
+                id: string;
+                questionId: string;
+                content: string;
+                isCorrect: boolean;
+            }[];
+        } & {
+            id: string;
+            status: string;
+            topicId: string;
+            type: string;
+            content: string;
+            difficulty: number;
+            aiGenerated: boolean;
+            explanation: string | null;
+            version: number;
+            mediaUrl: string | null;
+        })[];
+        topicId: string;
+    }>;
+    tutorChat(req: any, message: string, history: any[]): Promise<{
+        reply: any;
+    }>;
+    analyzePerformance(userId: string): Promise<{
+        analysis: any;
+        mistakesByTopic: Record<string, number>;
+    }>;
+    generateStudyPlan(req: any): Promise<{
+        id: string;
+        createdAt: Date;
+        userId: string;
+        status: string;
+        topicId: string;
+        content: import("@prisma/client/runtime/library").JsonValue;
+    }>;
+    generateFlashcards(topicId: string): Promise<{
+        id: string;
+        topicId: string;
+        aiGenerated: boolean;
+        front: string;
+        back: string;
+    }[]>;
+}
