@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Param, UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Param,
+  UseGuards,
+  Req,
+  ForbiddenException,
+  Body,
+} from '@nestjs/common';
 import { UsersService } from '../application/users.service';
 import { JwtAuthGuard } from '../../auth/presentation/guards/jwt-auth.guard';
 
@@ -6,14 +16,25 @@ import { JwtAuthGuard } from '../../auth/presentation/guards/jwt-auth.guard';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @UseGuards(JwtAuthGuard)
   @Get('me')
-  getProfile() {
-    return { message: 'Not implemented yet' };
+  getProfile(@Req() req: any) {
+    return this.usersService.findOne(req.user.id);
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id')
+  @Patch(':id')
+  update(@Param('id') id: string, @Req() req: any, @Body() updateDto: any) {
+    if (req.user.id !== id && req.user.role !== 'ADMIN') {
+      throw new ForbiddenException('Cannot update another user');
+    }
+    return this.usersService.update(id, updateDto);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -27,13 +48,19 @@ export class UsersController {
 
   @UseGuards(JwtAuthGuard)
   @Get(':id/dashboard')
-  getAdvancedDashboard(@Param('id') id: string) {
+  getAdvancedDashboard(@Param('id') id: string, @Req() req: any) {
+    if (req.user.id !== id && req.user.role !== 'ADMIN') {
+      throw new ForbiddenException('Cannot access another user dashboard');
+    }
     return this.usersService.getAdvancedDashboard(id);
   }
 
   @UseGuards(JwtAuthGuard)
   @Post(':id/bookmarks/:questionId')
-  toggleBookmark(@Param('id') id: string, @Param('questionId') questionId: string) {
+  toggleBookmark(
+    @Param('id') id: string,
+    @Param('questionId') questionId: string,
+  ) {
     return this.usersService.toggleBookmark(id, questionId);
   }
 }

@@ -28,15 +28,28 @@ __decorate([
     __metadata("design:type", String)
 ], AnswerDto.prototype, "selectedOptionId", void 0);
 class SubmitResultDto {
+    sessionId;
     topicId;
+    totalQuestions;
     answers;
 }
 exports.SubmitResultDto = SubmitResultDto;
 __decorate([
     (0, class_validator_1.IsUUID)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", String)
+], SubmitResultDto.prototype, "sessionId", void 0);
+__decorate([
+    (0, class_validator_1.IsUUID)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], SubmitResultDto.prototype, "topicId", void 0);
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], SubmitResultDto.prototype, "totalQuestions", void 0);
 __decorate([
     (0, class_validator_1.IsArray)(),
     (0, class_validator_1.ValidateNested)({ each: true }),

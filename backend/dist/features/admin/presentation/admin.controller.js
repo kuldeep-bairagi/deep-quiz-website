@@ -26,6 +26,9 @@ let AdminController = class AdminController {
     getDashboardStats() {
         return this.adminService.getDashboardStats();
     }
+    getBillingStats() {
+        return this.adminService.getBillingStats();
+    }
     getQuestions(page, limit, status) {
         return this.adminService.getQuestions(Number(page) || 1, Number(limit) || 50, status);
     }
@@ -37,6 +40,9 @@ let AdminController = class AdminController {
     }
     importCsv(file, topicId) {
         return this.adminService.importCsv(file, topicId);
+    }
+    importJson(payload, topicId) {
+        return this.adminService.importJson(payload, topicId);
     }
     bulkGenerateAiQuestions(topicName, count) {
         return this.adminService.bulkGenerateAiQuestions(topicName, count);
@@ -61,6 +67,12 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], AdminController.prototype, "getDashboardStats", null);
+__decorate([
+    (0, common_1.Get)('billing/stats'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], AdminController.prototype, "getBillingStats", null);
 __decorate([
     (0, common_1.Get)('questions'),
     __param(0, (0, common_1.Query)('page')),
@@ -94,6 +106,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", void 0)
 ], AdminController.prototype, "importCsv", null);
+__decorate([
+    (0, common_1.Post)('questions/import-json'),
+    __param(0, (0, common_1.Body)('payload')),
+    __param(1, (0, common_1.Body)('topicId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", void 0)
+], AdminController.prototype, "importJson", null);
 __decorate([
     (0, common_1.Post)('questions/ai-bulk'),
     __param(0, (0, common_1.Body)('topicName')),

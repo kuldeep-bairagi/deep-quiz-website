@@ -20,8 +20,15 @@ let GlobalExceptionFilter = GlobalExceptionFilter_1 = class GlobalExceptionFilte
             : common_1.HttpStatus.INTERNAL_SERVER_ERROR;
         const message = exception instanceof common_1.HttpException
             ? exception.getResponse()
-            : 'Internal server error';
-        this.logger.error(`HTTP Status: ${status} Error Message: ${JSON.stringify(message)} Path: ${request.url}`);
+            : exception instanceof Error
+                ? exception.message
+                : 'Internal server error';
+        if (exception instanceof Error) {
+            this.logger.error(exception.stack);
+        }
+        else {
+            this.logger.error(`HTTP Status: ${status} Error Message: ${JSON.stringify(message)} Path: ${request.url}`);
+        }
         response.status(status).json({
             statusCode: status,
             timestamp: new Date().toISOString(),

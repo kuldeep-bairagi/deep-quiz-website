@@ -19,7 +19,7 @@ exports.CommunityModule = CommunityModule = __decorate([
         imports: [prisma_module_1.PrismaModule],
         controllers: [community_controller_1.CommunityController],
         providers: [community_service_1.CommunityService],
-        exports: [community_service_1.CommunityService]
+        exports: [community_service_1.CommunityService],
     })
 ], CommunityModule);
 //# sourceMappingURL=community.module.js.map

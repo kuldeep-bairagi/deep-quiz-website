@@ -26,6 +26,7 @@ const admin_module_1 = require("./features/admin/admin.module");
 const leaderboard_module_1 = require("./features/leaderboard/leaderboard.module");
 const community_module_1 = require("./features/community/community.module");
 const social_module_1 = require("./features/social/social.module");
+const core_1 = require("@nestjs/core");
 const throttler_1 = require("@nestjs/throttler");
 const cache_manager_1 = require("@nestjs/cache-manager");
 let AppModule = class AppModule {
@@ -34,10 +35,12 @@ exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
-            throttler_1.ThrottlerModule.forRoot([{
+            throttler_1.ThrottlerModule.forRoot([
+                {
                     ttl: 60000,
                     limit: 100,
-                }]),
+                },
+            ]),
             cache_manager_1.CacheModule.register({
                 isGlobal: true,
                 ttl: 30000,
@@ -60,7 +63,13 @@ exports.AppModule = AppModule = __decorate([
             social_module_1.SocialModule,
         ],
         controllers: [app_controller_1.AppController],
-        providers: [app_service_1.AppService],
+        providers: [
+            app_service_1.AppService,
+            {
+                provide: core_1.APP_GUARD,
+                useClass: throttler_1.ThrottlerGuard,
+            },
+        ],
     })
 ], AppModule);
 //# sourceMappingURL=app.module.js.map

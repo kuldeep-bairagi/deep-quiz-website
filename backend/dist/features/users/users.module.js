@@ -10,14 +10,16 @@ exports.UsersModule = void 0;
 const common_1 = require("@nestjs/common");
 const users_service_1 = require("./application/users.service");
 const users_controller_1 = require("./presentation/users.controller");
+const progress_service_1 = require("./application/progress.service");
+const progress_controller_1 = require("./presentation/progress.controller");
 let UsersModule = class UsersModule {
 };
 exports.UsersModule = UsersModule;
 exports.UsersModule = UsersModule = __decorate([
     (0, common_1.Module)({
         imports: [],
-        controllers: [users_controller_1.UsersController],
-        providers: [users_service_1.UsersService],
+        controllers: [users_controller_1.UsersController, progress_controller_1.ProgressController],
+        providers: [users_service_1.UsersService, progress_service_1.ProgressService],
         exports: [users_service_1.UsersService],
     })
 ], UsersModule);

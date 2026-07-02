@@ -39,9 +39,9 @@ export declare class GamificationService {
             name: string;
             id: string;
             description: string | null;
+            isActive: boolean;
             startDate: Date;
             endDate: Date;
-            isActive: boolean;
         };
         userProgression: {
             tier: number;

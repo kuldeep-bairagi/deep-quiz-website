@@ -10,6 +10,7 @@ exports.GamificationModule = void 0;
 const common_1 = require("@nestjs/common");
 const gamification_service_1 = require("./application/gamification.service");
 const gamification_controller_1 = require("./presentation/gamification.controller");
+const leaderboard_controller_1 = require("./presentation/leaderboard.controller");
 const prisma_module_1 = require("../../prisma/prisma.module");
 let GamificationModule = class GamificationModule {
 };
@@ -17,7 +18,7 @@ exports.GamificationModule = GamificationModule;
 exports.GamificationModule = GamificationModule = __decorate([
     (0, common_1.Module)({
         imports: [prisma_module_1.PrismaModule],
-        controllers: [gamification_controller_1.GamificationController],
+        controllers: [gamification_controller_1.GamificationController, leaderboard_controller_1.LeaderboardController],
         providers: [gamification_service_1.GamificationService],
         exports: [gamification_service_1.GamificationService],
     })

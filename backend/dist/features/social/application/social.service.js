@@ -22,7 +22,9 @@ let SocialService = class SocialService {
             throw new common_1.BadRequestException('Must specify receiver or group');
         return this.prisma.message.create({
             data: { senderId, receiverId, groupId, content },
-            include: { sender: { select: { id: true, firstName: true, lastName: true } } }
+            include: {
+                sender: { select: { id: true, firstName: true, lastName: true } },
+            },
         });
     }
     async getMessages(userId, otherUserId, groupId) {
@@ -30,7 +32,9 @@ let SocialService = class SocialService {
             return this.prisma.message.findMany({
                 where: { groupId },
                 orderBy: { createdAt: 'asc' },
-                include: { sender: { select: { id: true, firstName: true, lastName: true } } }
+                include: {
+                    sender: { select: { id: true, firstName: true, lastName: true } },
+                },
             });
         }
         if (otherUserId) {
@@ -38,34 +42,38 @@ let SocialService = class SocialService {
                 where: {
                     OR: [
                         { senderId: userId, receiverId: otherUserId },
-                        { senderId: otherUserId, receiverId: userId }
-                    ]
+                        { senderId: otherUserId, receiverId: userId },
+                    ],
                 },
                 orderBy: { createdAt: 'asc' },
-                include: { sender: { select: { id: true, firstName: true, lastName: true } } }
+                include: {
+                    sender: { select: { id: true, firstName: true, lastName: true } },
+                },
             });
         }
         return [];
     }
     async sendChallenge(challengerId, challengedId, topicId, wager) {
         return this.prisma.challenge.create({
-            data: { challengerId, challengedId, topicId, wager }
+            data: { challengerId, challengedId, topicId, wager },
         });
     }
     async getMyChallenges(userId) {
         return this.prisma.challenge.findMany({
             where: {
-                OR: [{ challengerId: userId }, { challengedId: userId }]
+                OR: [{ challengerId: userId }, { challengedId: userId }],
             },
             include: {
                 challenger: { select: { id: true, firstName: true, lastName: true } },
-                challenged: { select: { id: true, firstName: true, lastName: true } }
+                challenged: { select: { id: true, firstName: true, lastName: true } },
             },
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: 'desc' },
         });
     }
     async updateChallengeStatus(userId, challengeId, status) {
-        const challenge = await this.prisma.challenge.findUnique({ where: { id: challengeId } });
+        const challenge = await this.prisma.challenge.findUnique({
+            where: { id: challengeId },
+        });
         if (!challenge)
             throw new common_1.BadRequestException('Not found');
         if (challenge.challengedId !== userId && status !== 'COMPLETED') {
@@ -73,7 +81,7 @@ let SocialService = class SocialService {
         }
         return this.prisma.challenge.update({
             where: { id: challengeId },
-            data: { status }
+            data: { status },
         });
     }
 };

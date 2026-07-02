@@ -2,10 +2,51 @@ import { UsersService } from '../application/users.service';
 export declare class UsersController {
     private readonly usersService;
     constructor(usersService: UsersService);
-    getProfile(): {
-        message: string;
-    };
+    getProfile(req: any): Promise<{
+        profile: {
+            id: string;
+            avatar: string | null;
+            bio: string | null;
+            totalScore: number;
+            xp: number;
+            level: number;
+            coins: number;
+            streakCount: number;
+            lastLogin: Date | null;
+            country: string | null;
+            state: string | null;
+            college: string | null;
+            userId: string;
+        } | null;
+        id: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+        role: import(".prisma/client").$Enums.Role;
+    } | null>;
     findOne(id: string): Promise<{
+        profile: {
+            id: string;
+            avatar: string | null;
+            bio: string | null;
+            totalScore: number;
+            xp: number;
+            level: number;
+            coins: number;
+            streakCount: number;
+            lastLogin: Date | null;
+            country: string | null;
+            state: string | null;
+            college: string | null;
+            userId: string;
+        } | null;
+        id: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+        role: import(".prisma/client").$Enums.Role;
+    } | null>;
+    update(id: string, req: any, updateDto: any): Promise<{
         profile: {
             id: string;
             avatar: string | null;
@@ -44,21 +85,29 @@ export declare class UsersController {
         }[];
         subscription: string;
     }>;
-    getAdvancedDashboard(id: string): Promise<{
+    getAdvancedDashboard(id: string, req: any): Promise<{
         history: ({
             topic: {
                 name: string;
                 id: string;
+                createdAt: Date;
+                updatedAt: Date;
                 description: string | null;
                 categoryId: string;
                 slug: string;
+                isActive: boolean;
+                sortOrder: number;
+                estimatedMinutes: number;
             };
         } & {
             id: string;
             userId: string;
             score: number;
             status: string;
+            totalQuestions: number;
+            correctAnswers: number;
             topicId: string;
+            mode: string;
             startedAt: Date;
             completedAt: Date | null;
         })[];
@@ -67,21 +116,32 @@ export declare class UsersController {
                 topic: {
                     name: string;
                     id: string;
+                    createdAt: Date;
+                    updatedAt: Date;
                     description: string | null;
                     categoryId: string;
                     slug: string;
+                    isActive: boolean;
+                    sortOrder: number;
+                    estimatedMinutes: number;
                 };
             } & {
                 id: string;
+                createdAt: Date;
+                updatedAt: Date;
                 status: string;
                 topicId: string;
                 type: string;
+                isActive: boolean;
                 content: string;
+                contentHash: string;
                 difficulty: number;
                 aiGenerated: boolean;
                 explanation: string | null;
                 version: number;
                 mediaUrl: string | null;
+                source: string;
+                importBatchId: string | null;
             };
         } & {
             id: string;

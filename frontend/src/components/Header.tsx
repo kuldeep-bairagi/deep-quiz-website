@@ -3,67 +3,163 @@
 import Link from 'next/link';
 import { useAuth } from '../context/AuthContext';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { userAPI } from '@/lib/api';
+import { useState } from 'react';
+import { Menu, X, LogOut } from 'lucide-react';
+
+const NAV_ITEMS = [
+  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/leaderboard', label: 'Leaderboard' },
+  { href: '/study', label: 'Study' },
+  { href: '/community', label: 'Community' },
+  { href: '/pricing', label: 'Pricing' },
+];
 
 export default function Header() {
   const { isAuthenticated, logout, user } = useAuth();
   const pathname = usePathname();
-  const [stats, setStats] = useState<any>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      userAPI.getDashboard(user.id).then(res => {
-        setStats(res);
-      }).catch(console.error);
-    }
-  }, [isAuthenticated, user]);
+  const hideOnQuiz = pathname?.startsWith('/quiz/');
+  if (hideOnQuiz) return null;
+
+  const isActive = (href: string) => {
+    if (href === '/dashboard') return pathname === '/dashboard' || pathname?.startsWith('/dashboard/');
+    return pathname === href || pathname?.startsWith(href + '/');
+  };
+
+  const navItems = isAuthenticated ? NAV_ITEMS : [];
 
   return (
-    <header className="header">
-      <div className="container header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Link href="/" className="logo">
-          <span className="text-gradient">Deep</span> Quiz
-        </Link>
-        <nav className="nav-links" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          {isAuthenticated ? (
-            <>
-              {/* Main Links */}
-              <Link href="/dashboard" className="nav-link" style={{ color: pathname === '/dashboard' ? 'var(--foreground)' : 'var(--text-muted)' }}>Dashboard</Link>
-              <Link href="/leaderboard" className="nav-link" style={{ color: pathname === '/leaderboard' ? 'var(--foreground)' : 'var(--text-muted)' }}>Leaderboard</Link>
-              <Link href="/study" className="nav-link" style={{ color: pathname === '/study' ? '#c084fc' : 'var(--text-muted)' }}>Study Hub</Link>
-              <Link href="/tutor" className="nav-link" style={{ color: pathname === '/tutor' ? '#60a5fa' : 'var(--text-muted)' }}>AI Tutor</Link>
-              <Link href="/rewards" className="nav-link" style={{ color: pathname === '/rewards' ? 'var(--foreground)' : 'var(--text-muted)' }}>Rewards</Link>
-              <Link href="/community" className="nav-link" style={{ color: pathname === '/community' ? 'var(--foreground)' : 'var(--text-muted)' }}>Community</Link>
-              
-              {user?.role === 'ADMIN' && (
-                <Link href="/admin" className="nav-link" style={{ color: '#ef4444', fontWeight: 'bold' }}>Admin</Link>
-              )}
+    <>
+      <header className="header" role="banner">
+        <div className="container header-container">
+          <Link href="/" className="logo" aria-label="Deep Quiz Home">
+            <span className="logo-accent">Deep</span>Quiz
+          </Link>
 
-              {/* Stats & Profile */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginLeft: '1rem', paddingLeft: '1rem', borderLeft: '1px solid rgba(255,255,255,0.1)' }}>
-                <Link href="/rewards" title="Your Coins" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.75rem', borderRadius: '99px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                  <span style={{ fontSize: '1rem' }}>🪙</span>
-                  <span style={{ fontWeight: 'bold', fontSize: '0.875rem' }}>{stats?.coins || 0}</span>
+          <nav className="nav-links" aria-label="Main navigation">
+            {navItems.map(item => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link ${isActive(item.href) ? 'nav-link-active' : ''}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+
+            {isAuthenticated && user?.role === 'ADMIN' && (
+              <Link href="/admin" className={`nav-link ${isActive('/admin') ? 'nav-link-active' : ''}`}>
+                Admin
+              </Link>
+            )}
+          </nav>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  href={`/profile/${user?.id || ''}`}
+                  className="nav-link"
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 'var(--radius-full)',
+                    background: 'var(--accent)',
+                    color: '#fff',
+                    fontWeight: 600,
+                    fontSize: 13,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 0,
+                  }}
+                  aria-label={`Profile: ${user?.firstName || 'User'}`}
+                >
+                  {user?.firstName?.charAt(0)?.toUpperCase() || 'U'}
                 </Link>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', fontSize: '0.75rem' }}>
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 'bold' }}>Level {stats?.level || 1}</span>
-                  <div style={{ width: '50px', height: '4px', background: 'rgba(0,0,0,0.5)', borderRadius: '2px', overflow: 'hidden', marginTop: '2px' }}>
-                    <div style={{ width: `${Math.min(((stats?.xp || 0) % 100), 100)}%`, height: '100%', background: 'var(--primary)' }}></div>
-                  </div>
-                </div>
-                <span className="nav-link" style={{ fontWeight: 'bold', color: 'var(--foreground)' }}>{user?.firstName}</span>
-                <button onClick={logout} className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.875rem' }}>Logout</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="nav-link">Login</Link>
-              <Link href="/register" className="btn btn-primary">Sign Up</Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </header>
+                <button
+                  onClick={logout}
+                  className="btn btn-ghost btn-sm"
+                  aria-label="Log out"
+                >
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="nav-link">Log in</Link>
+                <Link href="/register" className="btn btn-primary btn-sm">Sign up</Link>
+              </>
+            )}
+
+            <button
+              className="mobile-menu-btn"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={20} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Menu */}
+      {mobileOpen && (
+        <>
+          <div
+            className="mobile-menu-overlay"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="mobile-menu-panel" role="dialog" aria-label="Mobile navigation">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+              <span className="logo">
+                <span className="logo-accent">Deep</span>Quiz
+              </span>
+              <button
+                className="mobile-menu-btn"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close menu"
+                style={{ display: 'flex' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+              {isAuthenticated ? (
+                <>
+                  {NAV_ITEMS.map(item => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`nav-link ${isActive(item.href) ? 'nav-link-active' : ''}`}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  {user?.role === 'ADMIN' && (
+                    <Link href="/admin" className="nav-link" onClick={() => setMobileOpen(false)}>
+                      Admin
+                    </Link>
+                  )}
+                  <div style={{ borderTop: '1px solid var(--border-default)', margin: 'var(--space-3) 0' }} />
+                  <button onClick={() => { logout(); setMobileOpen(false); }} className="nav-link" style={{ border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', width: '100%' }}>
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className="nav-link" onClick={() => setMobileOpen(false)}>Log in</Link>
+                  <Link href="/register" className="btn btn-primary" onClick={() => setMobileOpen(false)} style={{ marginTop: 'var(--space-2)' }}>Sign up</Link>
+                </>
+              )}
+            </nav>
+          </div>
+        </>
+      )}
+    </>
   );
 }

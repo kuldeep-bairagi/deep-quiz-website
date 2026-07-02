@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 
 @Injectable()
@@ -8,7 +12,7 @@ export class BillingService {
   async getUserInvoices(userId: string) {
     return this.prisma.invoice.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
   }
 
@@ -18,7 +22,9 @@ export class BillingService {
       throw new NotFoundException('Coupon not found');
     }
     if (coupon.maxUses && coupon.timesUsed >= coupon.maxUses) {
-      throw new BadRequestException('Coupon has reached its maximum usage limit');
+      throw new BadRequestException(
+        'Coupon has reached its maximum usage limit',
+      );
     }
     return coupon;
   }

@@ -21,8 +21,13 @@ exports.SubscriptionsModule = SubscriptionsModule = __decorate([
     (0, common_1.Module)({
         imports: [prisma_module_1.PrismaModule],
         controllers: [subscriptions_controller_1.SubscriptionsController],
-        providers: [subscriptions_service_1.SubscriptionsService, stripe_service_1.StripeService, razorpay_service_1.RazorpayService, billing_service_1.BillingService],
-        exports: [subscriptions_service_1.SubscriptionsService]
+        providers: [
+            subscriptions_service_1.SubscriptionsService,
+            stripe_service_1.StripeService,
+            razorpay_service_1.RazorpayService,
+            billing_service_1.BillingService,
+        ],
+        exports: [subscriptions_service_1.SubscriptionsService],
     })
 ], SubscriptionsModule);
 //# sourceMappingURL=subscriptions.module.js.map

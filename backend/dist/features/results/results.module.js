@@ -18,7 +18,8 @@ exports.ResultsModule = ResultsModule = __decorate([
     (0, common_1.Module)({
         imports: [prisma_module_1.PrismaModule],
         controllers: [results_controller_1.ResultsController],
-        providers: [results_service_1.ResultsService]
+        providers: [results_service_1.ResultsService],
+        exports: [results_service_1.ResultsService],
     })
 ], ResultsModule);
 //# sourceMappingURL=results.module.js.map

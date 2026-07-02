@@ -14,13 +14,23 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AiController = void 0;
 const common_1 = require("@nestjs/common");
+const platform_express_1 = require("@nestjs/platform-express");
 const ai_service_1 = require("../application/ai.service");
 const generate_quiz_dto_1 = require("./dto/generate-quiz.dto");
 const jwt_auth_guard_1 = require("../../auth/presentation/guards/jwt-auth.guard");
+const plan_guard_1 = require("../../../common/guards/plan.guard");
+const plans_decorator_1 = require("../../../common/decorators/plans.decorator");
 let AiController = class AiController {
     aiService;
     constructor(aiService) {
         this.aiService = aiService;
+    }
+    async extractText(file) {
+        if (!file) {
+            throw new common_1.BadRequestException('No file provided');
+        }
+        const text = await this.aiService.extractTextFromFile(file);
+        return { text };
     }
     generateQuiz(req, generateQuizDto) {
         return this.aiService.generateQuiz(generateQuizDto, req.user.id);
@@ -41,6 +51,15 @@ let AiController = class AiController {
 exports.AiController = AiController;
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Post)('extract-text'),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file')),
+    __param(0, (0, common_1.UploadedFile)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AiController.prototype, "extractText", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Post)('generate-quiz'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Body)()),
@@ -49,7 +68,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], AiController.prototype, "generateQuiz", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, plan_guard_1.PlanGuard),
+    (0, plans_decorator_1.RequirePlan)('PRO'),
     (0, common_1.Post)('tutor'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Body)('message')),
@@ -59,7 +79,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], AiController.prototype, "tutorChat", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, plan_guard_1.PlanGuard),
+    (0, plans_decorator_1.RequirePlan)('PRO'),
     (0, common_1.Get)('analysis/:userId'),
     __param(0, (0, common_1.Param)('userId')),
     __metadata("design:type", Function),
@@ -67,7 +88,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], AiController.prototype, "analyzePerformance", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, plan_guard_1.PlanGuard),
+    (0, plans_decorator_1.RequirePlan)('PRO'),
     (0, common_1.Post)('study-plan'),
     __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
@@ -75,7 +97,8 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], AiController.prototype, "generateStudyPlan", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, plan_guard_1.PlanGuard),
+    (0, plans_decorator_1.RequirePlan)('PRO'),
     (0, common_1.Post)('flashcards'),
     __param(0, (0, common_1.Body)('topicId')),
     __metadata("design:type", Function),

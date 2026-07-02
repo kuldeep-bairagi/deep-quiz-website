@@ -27,29 +27,41 @@ let StripeService = class StripeService {
     }
     async createCheckoutSession(userId, plan, interval, couponId) {
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
-        const amount = plan === 'PREMIUM' ? (interval === 'YEAR' ? 19999 : 1999) : (interval === 'YEAR' ? 9999 : 999);
+        let priceId = process.env.PRICE_BASIC_MONTHLY;
+        if (plan === 'PRO')
+            priceId = interval === 'YEAR' ? process.env.PRICE_PRO_YEARLY : process.env.PRICE_PRO_MONTHLY;
+        else if (plan === 'PREMIUM')
+            priceId = interval === 'YEAR' ? process.env.PRICE_PREMIUM_YEARLY : process.env.PRICE_PREMIUM_MONTHLY;
+        else if (plan === 'BASIC')
+            priceId = interval === 'YEAR' ? process.env.PRICE_BASIC_YEARLY : process.env.PRICE_BASIC_MONTHLY;
         let stripeCustomerId = user?.stripeCustomerId;
         if (!stripeCustomerId) {
-            const customer = await this.stripe.customers.create({ email: user?.email, metadata: { userId } });
+            const customer = await this.stripe.customers.create({
+                email: user?.email,
+                metadata: { userId },
+            });
             stripeCustomerId = customer.id;
-            await this.prisma.user.update({ where: { id: userId }, data: { stripeCustomerId } });
+            await this.prisma.user.update({
+                where: { id: userId },
+                data: { stripeCustomerId },
+            });
         }
         const sessionParams = {
             payment_method_types: ['card'],
             mode: 'subscription',
             customer: stripeCustomerId,
-            line_items: [{
-                    price_data: {
-                        currency: 'usd',
-                        product_data: { name: `${plan} Subscription` },
-                        unit_amount: amount,
-                        recurring: { interval: interval === 'YEAR' ? 'year' : 'month' },
-                    },
+            line_items: [
+                {
+                    price: priceId,
                     quantity: 1,
-                }],
-            success_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/billing?success=true`,
-            cancel_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pricing?canceled=true`,
+                },
+            ],
+            success_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/payment/success`,
+            cancel_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/payment/failed`,
             client_reference_id: userId,
+            subscription_data: {
+                metadata: { userId, plan },
+            },
         };
         if (couponId) {
         }
@@ -57,14 +69,31 @@ let StripeService = class StripeService {
         return { url: session.url };
     }
     async cancelSubscription(userId) {
-        const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+        const sub = await this.prisma.subscription.findUnique({
+            where: { userId },
+        });
         if (sub?.providerSubscriptionId && sub.provider === 'STRIPE') {
-            await this.stripe.subscriptions.update(sub.providerSubscriptionId, { cancel_at_period_end: true });
+            await this.stripe.subscriptions.update(sub.providerSubscriptionId, {
+                cancel_at_period_end: true,
+            });
             await this.prisma.subscription.update({
                 where: { userId },
-                data: { cancelAtPeriodEnd: true }
+                data: { cancelAtPeriodEnd: true },
             });
         }
+    }
+    async createBillingPortalSession(userId) {
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        if (!user?.stripeCustomerId)
+            throw new common_1.InternalServerErrorException('No Stripe customer ID found');
+        const session = await this.stripe.billingPortal.sessions.create({
+            customer: user.stripeCustomerId,
+            return_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/profile/billing`,
+        });
+        return { url: session.url };
+    }
+    async verifyWebhookSignature(payload, signature) {
+        return this.stripe.webhooks.constructEvent(payload, signature, process.env.STRIPE_WEBHOOK_SECRET || '');
     }
 };
 exports.StripeService = StripeService;

@@ -9,15 +9,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.TopicsModule = void 0;
 const common_1 = require("@nestjs/common");
 const topics_controller_1 = require("./presentation/topics.controller");
+const quizzes_controller_1 = require("./presentation/quizzes.controller");
 const topics_service_1 = require("./application/topics.service");
 const prisma_module_1 = require("../../prisma/prisma.module");
+const results_module_1 = require("../results/results.module");
 let TopicsModule = class TopicsModule {
 };
 exports.TopicsModule = TopicsModule;
 exports.TopicsModule = TopicsModule = __decorate([
     (0, common_1.Module)({
-        imports: [prisma_module_1.PrismaModule],
-        controllers: [topics_controller_1.TopicsController],
+        imports: [prisma_module_1.PrismaModule, results_module_1.ResultsModule],
+        controllers: [topics_controller_1.TopicsController, quizzes_controller_1.QuizzesController],
         providers: [topics_service_1.TopicsService],
     })
 ], TopicsModule);

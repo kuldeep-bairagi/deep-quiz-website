@@ -6,19 +6,61 @@ export declare class CategoriesController {
     create(createCategoryDto: CreateCategoryDto): Promise<{
         name: string;
         id: string;
+        createdAt: Date;
+        updatedAt: Date;
         description: string | null;
         slug: string;
+        isActive: boolean;
+        sortOrder: number;
+        icon: string | null;
     }>;
     findAll(): Promise<{
-        name: string;
         id: string;
-        description: string | null;
+        name: string;
         slug: string;
+        description: string | null;
+        icon: string | null;
+        quizCount: number;
+        questionCount: number;
+        totalPlays: number;
     }[]>;
     findOne(id: string): Promise<{
+        id: string;
+        name: string;
+        slug: string;
+        description: string | null;
+        icon: string | null;
+        quizzes: {
+            id: string;
+            name: string;
+            slug: string;
+            description: string | null;
+            estimatedMinutes: number;
+            questionCount: number;
+            playCount: number;
+            difficulty: number;
+        }[];
+    }>;
+    update(id: string, updateCategoryDto: Partial<CreateCategoryDto>): Promise<{
         name: string;
         id: string;
+        createdAt: Date;
+        updatedAt: Date;
         description: string | null;
         slug: string;
+        isActive: boolean;
+        sortOrder: number;
+        icon: string | null;
+    }>;
+    remove(id: string): Promise<{
+        name: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+        description: string | null;
+        slug: string;
+        isActive: boolean;
+        sortOrder: number;
+        icon: string | null;
     }>;
 }

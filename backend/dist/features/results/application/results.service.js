@@ -18,18 +18,56 @@ let ResultsService = class ResultsService {
         this.prisma = prisma;
     }
     async submitResult(userId, submitResultDto) {
-        const { topicId, answers } = submitResultDto;
+        const { topicId, answers, sessionId } = submitResultDto;
+        const uniqueQuestionIds = new Set(answers.map((answer) => answer.questionId));
+        if (uniqueQuestionIds.size !== answers.length) {
+            throw new common_1.BadRequestException('Each question can only be answered once');
+        }
+        const totalQuestions = Math.max(submitResultDto.totalQuestions ?? answers.length, answers.length, 1);
+        if (sessionId) {
+            const existingSession = await this.prisma.quizSession.findFirst({
+                where: {
+                    id: sessionId,
+                    userId,
+                    topicId,
+                    status: 'IN_PROGRESS',
+                },
+            });
+            if (!existingSession) {
+                throw new common_1.BadRequestException('Quiz session is not available for submission');
+            }
+        }
         let correctCount = 0;
         let rawScore = 0;
-        const totalQuestions = answers.length || 1;
         for (const answer of answers) {
-            const option = await this.prisma.option.findUnique({ where: { id: answer.selectedOptionId } });
-            if (!option || option.questionId !== answer.questionId) {
+            const option = await this.prisma.option.findUnique({
+                where: { id: answer.selectedOptionId },
+                include: {
+                    question: {
+                        select: {
+                            topicId: true,
+                            isActive: true,
+                            status: true,
+                        },
+                    },
+                },
+            });
+            if (!option ||
+                option.questionId !== answer.questionId ||
+                option.question.topicId !== topicId ||
+                !option.question.isActive ||
+                option.question.status !== 'APPROVED') {
                 throw new common_1.BadRequestException(`Invalid option selected for question ${answer.questionId}`);
             }
             if (option.isCorrect) {
                 correctCount++;
                 rawScore += 100;
+                await this.prisma.wrongAnswer.deleteMany({
+                    where: {
+                        userId,
+                        questionId: answer.questionId,
+                    },
+                });
             }
             else {
                 rawScore -= 25;
@@ -37,49 +75,64 @@ let ResultsService = class ResultsService {
                     data: {
                         userId,
                         questionId: answer.questionId,
-                        chosenOptionId: answer.selectedOptionId
-                    }
+                        chosenOptionId: answer.selectedOptionId,
+                    },
                 });
             }
         }
         rawScore = Math.max(0, rawScore);
-        const maxPossibleScore = answers.length * 100;
-        const percentageScore = maxPossibleScore > 0 ? Math.round((rawScore / maxPossibleScore) * 100) : 0;
-        const session = await this.prisma.quizSession.create({
-            data: {
-                userId,
-                topicId,
-                status: 'COMPLETED',
-                score: percentageScore,
-                completedAt: new Date(),
-                results: {
-                    create: {
-                        userId,
-                        score: percentageScore,
-                        totalQuestions: answers.length,
-                        correctAnswers: correctCount
-                    }
-                }
-            }
-        });
+        const percentageScore = Math.round((rawScore / (totalQuestions * 100)) * 100);
+        const sessionData = {
+            status: 'COMPLETED',
+            score: percentageScore,
+            totalQuestions,
+            correctAnswers: correctCount,
+            completedAt: new Date(),
+            results: {
+                create: {
+                    userId,
+                    score: percentageScore,
+                    totalQuestions,
+                    correctAnswers: correctCount,
+                },
+            },
+        };
+        const session = sessionId
+            ? await this.prisma.quizSession.update({
+                where: { id: sessionId },
+                data: sessionData,
+            })
+            : await this.prisma.quizSession.create({
+                data: {
+                    userId,
+                    topicId,
+                    ...sessionData,
+                },
+            });
         await this.prisma.profile.upsert({
             where: { userId },
             update: {
-                totalScore: { increment: rawScore }
+                totalScore: { increment: rawScore },
             },
             create: {
                 userId,
-                totalScore: rawScore
-            }
+                totalScore: rawScore,
+            },
         });
-        const userSessionCount = await this.prisma.quizSession.count({ where: { userId } });
+        const userSessionCount = await this.prisma.quizSession.count({
+            where: { userId, status: 'COMPLETED' },
+        });
         if (userSessionCount === 1) {
-            await this.awardBadge(userId, 'FIRST_QUIZ', 'First Step', 'Completed your first quiz!', '🏆');
+            await this.awardBadge(userId, 'FIRST_QUIZ', 'First Step', 'Completed your first quiz.', 'TROPHY');
         }
         if (percentageScore === 100) {
-            await this.awardBadge(userId, 'PERFECT_SCORE', 'Perfectionist', 'Achieved a 100% score!', '⭐');
+            await this.awardBadge(userId, 'PERFECT_SCORE', 'Perfectionist', 'Achieved a 100% score.', 'STAR');
         }
-        return session;
+        return {
+            ...session,
+            correctAnswers: correctCount,
+            xpGained: rawScore,
+        };
     }
     async awardBadge(userId, badgeName, title, desc, icon) {
         const badge = await this.prisma.badge.upsert({
@@ -90,14 +143,14 @@ let ResultsService = class ResultsService {
                 description: desc,
                 iconUrl: icon,
                 criteria: title,
-            }
+            },
         });
         const existing = await this.prisma.achievement.findFirst({
-            where: { userId, badgeId: badge.id }
+            where: { userId, badgeId: badge.id },
         });
         if (!existing) {
             await this.prisma.achievement.create({
-                data: { userId, badgeId: badge.id }
+                data: { userId, badgeId: badge.id },
             });
         }
     }

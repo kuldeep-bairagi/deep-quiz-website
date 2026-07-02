@@ -1,4 +1,16 @@
-import { IsString, IsNotEmpty, IsInt, Min, Max, IsUUID, ValidateNested, ArrayMinSize, IsBoolean, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsInt,
+  Min,
+  Max,
+  IsUUID,
+  ValidateNested,
+  ArrayMinSize,
+  ArrayMaxSize,
+  IsBoolean,
+  IsOptional,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateOptionDto {
@@ -27,5 +39,26 @@ export class CreateQuestionDto {
   @ValidateNested({ each: true })
   @Type(() => CreateOptionDto)
   @ArrayMinSize(2)
+  @ArrayMaxSize(6)
   options: CreateOptionDto[];
+
+  @IsString()
+  @IsOptional()
+  explanation?: string;
+
+  @IsString()
+  @IsOptional()
+  status?: string;
+
+  @IsString()
+  @IsOptional()
+  source?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  aiGenerated?: boolean;
+
+  @IsString()
+  @IsOptional()
+  importBatchId?: string;
 }

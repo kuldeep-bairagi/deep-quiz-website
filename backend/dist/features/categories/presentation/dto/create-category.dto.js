@@ -15,6 +15,8 @@ class CreateCategoryDto {
     name;
     description;
     icon;
+    sortOrder;
+    isActive;
 }
 exports.CreateCategoryDto = CreateCategoryDto;
 __decorate([
@@ -32,4 +34,15 @@ __decorate([
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", String)
 ], CreateCategoryDto.prototype, "icon", void 0);
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CreateCategoryDto.prototype, "sortOrder", void 0);
+__decorate([
+    (0, class_validator_1.IsBoolean)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], CreateCategoryDto.prototype, "isActive", void 0);
 //# sourceMappingURL=create-category.dto.js.map

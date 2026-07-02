@@ -16,6 +16,8 @@ exports.QuestionsController = void 0;
 const common_1 = require("@nestjs/common");
 const questions_service_1 = require("../application/questions.service");
 const create_question_dto_1 = require("./dto/create-question.dto");
+const jwt_auth_guard_1 = require("../../auth/presentation/guards/jwt-auth.guard");
+const admin_guard_1 = require("../../admin/presentation/guards/admin.guard");
 let QuestionsController = class QuestionsController {
     questionsService;
     constructor(questionsService) {
@@ -27,12 +29,16 @@ let QuestionsController = class QuestionsController {
     findAll(topicId) {
         return this.questionsService.findAll(topicId);
     }
+    validateAnswer(questionId, selectedOptionId) {
+        return this.questionsService.validateAnswer(questionId, selectedOptionId);
+    }
     findOne(id) {
         return this.questionsService.findOne(id);
     }
 };
 exports.QuestionsController = QuestionsController;
 __decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, admin_guard_1.AdminGuard),
     (0, common_1.Post)(),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -46,6 +52,15 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], QuestionsController.prototype, "findAll", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Post)('validate-answer'),
+    __param(0, (0, common_1.Body)('questionId')),
+    __param(1, (0, common_1.Body)('selectedOptionId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], QuestionsController.prototype, "validateAnswer", null);
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id')),

@@ -8,39 +8,53 @@ export class StripeService {
 
   constructor(private prisma: PrismaService) {
     this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_mock', {
-      apiVersion: '2026-06-24.dahlia' as any,
+      apiVersion: '2026-06-24.dahlia',
     });
   }
 
-  async createCheckoutSession(userId: string, plan: string, interval: string, couponId?: string) {
+  async createCheckoutSession(
+    userId: string,
+    plan: string,
+    interval: string,
+    couponId?: string,
+  ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    
-    // Mock prices
-    const amount = plan === 'PREMIUM' ? (interval === 'YEAR' ? 19999 : 1999) : (interval === 'YEAR' ? 9999 : 999);
-    
+
+    // Use REAL Price IDs from environment variables
+    let priceId = process.env.PRICE_BASIC_MONTHLY;
+    if (plan === 'PRO') priceId = interval === 'YEAR' ? process.env.PRICE_PRO_YEARLY : process.env.PRICE_PRO_MONTHLY;
+    else if (plan === 'PREMIUM') priceId = interval === 'YEAR' ? process.env.PRICE_PREMIUM_YEARLY : process.env.PRICE_PREMIUM_MONTHLY;
+    else if (plan === 'BASIC') priceId = interval === 'YEAR' ? process.env.PRICE_BASIC_YEARLY : process.env.PRICE_BASIC_MONTHLY;
+
     let stripeCustomerId = user?.stripeCustomerId;
     if (!stripeCustomerId) {
-      const customer = await this.stripe.customers.create({ email: user?.email, metadata: { userId } });
+      const customer = await this.stripe.customers.create({
+        email: user?.email,
+        metadata: { userId },
+      });
       stripeCustomerId = customer.id;
-      await this.prisma.user.update({ where: { id: userId }, data: { stripeCustomerId } });
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { stripeCustomerId },
+      });
     }
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       payment_method_types: ['card'],
       mode: 'subscription',
       customer: stripeCustomerId,
-      line_items: [{
-        price_data: {
-          currency: 'usd',
-          product_data: { name: `${plan} Subscription` },
-          unit_amount: amount,
-          recurring: { interval: interval === 'YEAR' ? 'year' : 'month' },
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
         },
-        quantity: 1,
-      }],
-      success_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/billing?success=true`,
-      cancel_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pricing?canceled=true`,
+      ],
+      success_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/payment/success`,
+      cancel_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/payment/failed`,
       client_reference_id: userId,
+      subscription_data: {
+        metadata: { userId, plan },
+      },
     };
 
     if (couponId) {
@@ -54,13 +68,35 @@ export class StripeService {
   }
 
   async cancelSubscription(userId: string) {
-    const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
     if (sub?.providerSubscriptionId && sub.provider === 'STRIPE') {
-      await this.stripe.subscriptions.update(sub.providerSubscriptionId, { cancel_at_period_end: true });
+      await this.stripe.subscriptions.update(sub.providerSubscriptionId, {
+        cancel_at_period_end: true,
+      });
       await this.prisma.subscription.update({
         where: { userId },
-        data: { cancelAtPeriodEnd: true }
+        data: { cancelAtPeriodEnd: true },
       });
     }
+  }
+
+  async createBillingPortalSession(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.stripeCustomerId) throw new InternalServerErrorException('No Stripe customer ID found');
+    const session = await this.stripe.billingPortal.sessions.create({
+      customer: user.stripeCustomerId,
+      return_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/profile/billing`,
+    });
+    return { url: session.url };
+  }
+
+  async verifyWebhookSignature(payload: any, signature: string) {
+    return this.stripe.webhooks.constructEvent(
+      payload,
+      signature,
+      process.env.STRIPE_WEBHOOK_SECRET || '',
+    );
   }
 }

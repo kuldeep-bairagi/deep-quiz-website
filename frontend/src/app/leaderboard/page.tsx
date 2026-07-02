@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { leaderboardAPI } from '@/lib/api';
-import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/context/AuthContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
+import { Trophy, Search, Globe, Users, MapPin, GraduationCap, Map } from 'lucide-react';
 
 export default function LeaderboardPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -21,12 +21,10 @@ export default function LeaderboardPage() {
 
   const loaderRef = useRef(null);
   
-  // Fetch Function
   const fetchLeaderboard = useCallback(async (pageNum: number, isPolling = false) => {
     if (!isPolling) setIsLoading(true);
     setError(null);
     try {
-      // Clean undefined search
       const params: any = { period, scope, page: pageNum, limit: 20 };
       if (search) params.search = search;
       
@@ -35,9 +33,7 @@ export default function LeaderboardPage() {
       if (pageNum === 1) {
         setData(res.data);
       } else {
-        // Only append if it's not a polling refresh of page 1
         setData(prev => {
-          // simple dedup by userId (not perfect for ranks shifting rapidly, but fine for infinite scroll)
           const existingIds = new Set(prev.map(item => item.userId));
           const newItems = res.data.filter((item: any) => !existingIds.has(item.userId));
           return [...prev, ...newItems];
@@ -60,7 +56,6 @@ export default function LeaderboardPage() {
     }
   }, [period, scope, search]);
 
-  // Initial load and filter change
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       setPage(1);
@@ -68,7 +63,6 @@ export default function LeaderboardPage() {
     }
   }, [period, scope, search, isAuthenticated, authLoading, fetchLeaderboard]);
 
-  // Infinite Scroll Intersection Observer
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
       if (entries[0].isIntersecting && hasMore && !isLoading) {
@@ -83,16 +77,12 @@ export default function LeaderboardPage() {
     if (loaderRef.current) {
       observer.observe(loaderRef.current);
     }
-
     return () => observer.disconnect();
   }, [hasMore, isLoading, fetchLeaderboard]);
 
-  // Realtime Polling (Every 15s, refresh the current data up to the current page to get updated scores)
   useEffect(() => {
     if (!isAuthenticated) return;
     const interval = setInterval(() => {
-      // Just re-fetch page 1 quietly for real-time vibe at the top of the board
-      // Full realtime infinite scroll sync is complex, so we update the top.
       if (page === 1 && !search) {
         fetchLeaderboard(1, true);
       }
@@ -103,146 +93,180 @@ export default function LeaderboardPage() {
   if (authLoading) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-white font-sans flex flex-col">
-      <Navbar />
-      
-      <main className="flex-1 max-w-6xl mx-auto w-full px-6 pt-24 pb-12 flex flex-col md:flex-row gap-8">
+    <div className="dashboard-layout">
+      <div className="dashboard-container">
         
-        {/* Left Sidebar: Filters */}
-        <div className="w-full md:w-64 shrink-0 space-y-8">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight mb-2">Leaderboard</h1>
-            <p className="text-white/50 text-sm">Realtime global rankings.</p>
-          </div>
-          
-          <div className="space-y-4">
-            <input 
-              type="text" 
-              placeholder="Search user..."
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">Time Period</h3>
-            {['ALL_TIME', 'WEEKLY', 'MONTHLY'].map(p => (
-              <button 
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-colors ${period === p ? 'bg-blue-600' : 'bg-white/5 hover:bg-white/10'}`}
-              >
-                {p.replace('_', ' ')}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold text-white/50 uppercase tracking-widest mb-3">Scope Filter</h3>
-            {[
-              { id: 'GLOBAL', label: '🌍 Global' },
-              { id: 'FRIENDS', label: '👥 Friends' },
-              { id: 'COUNTRY', label: '🏳️ Country' },
-              { id: 'STATE', label: '📍 State' },
-              { id: 'COLLEGE', label: '🎓 College' }
-            ].map(s => (
-              <button 
-                key={s.id}
-                onClick={() => setScope(s.id)}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-colors ${scope === s.id ? 'bg-purple-600' : 'bg-white/5 hover:bg-white/10'}`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Content: Rankings */}
-        <div className="flex-1 bg-black/20 border border-white/10 rounded-3xl p-6 md:p-8 flex flex-col relative overflow-hidden">
-          
-          {error ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center">
-              <div className="text-4xl mb-4">⚠️</div>
-              <h2 className="text-xl font-bold mb-2">Filter Unavailable</h2>
-              <p className="text-white/50">{error}</p>
-            </div>
-          ) : (
-            <>
-              {/* Header Row */}
-              <div className="flex text-xs font-bold text-white/50 uppercase tracking-widest px-6 pb-4 border-b border-white/10 mb-4">
-                <div className="w-16">Rank</div>
-                <div className="flex-1">User</div>
-                <div className="w-24 text-right">Level</div>
-                <div className="w-24 text-right">Score</div>
+        {/* Left Content: Rankings */}
+        <main className="dashboard-main">
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - var(--nav-height) - var(--space-12))', padding: 0, overflow: 'hidden' }}>
+            
+            {error ? (
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 'var(--space-12)' }}>
+                <Trophy size={48} style={{ color: 'var(--error)', marginBottom: 'var(--space-4)' }} />
+                <h2 style={{ marginBottom: 'var(--space-2)', fontSize: 20, fontWeight: 600 }}>Filter Unavailable</h2>
+                <p style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{error}</p>
               </div>
+            ) : (
+              <>
+                {/* Header Row */}
+                <div style={{ 
+                  display: 'flex', fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)', 
+                  textTransform: 'uppercase', letterSpacing: '0.05em', 
+                  padding: 'var(--space-4) var(--space-6)', 
+                  borderBottom: '1px solid var(--border-default)',
+                  background: 'var(--bg-surface-2)'
+                }}>
+                  <div style={{ width: 60 }}>Rank</div>
+                  <div style={{ flex: 1 }}>User</div>
+                  <div style={{ width: 80, textAlign: 'right' }}>Level</div>
+                  <div style={{ width: 100, textAlign: 'right' }}>Score</div>
+                </div>
 
-              {/* Data Rows */}
-              <div className="flex-1 overflow-y-auto space-y-2 pb-12">
-                <AnimatePresence>
-                  {data.map((item, index) => (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: (index % 20) * 0.05 }}
-                      key={`${item.userId}-${period}-${scope}`}
-                      className={`flex items-center px-6 py-4 rounded-2xl border transition-colors ${
-                        item.userId === user?.id 
-                          ? 'bg-gradient-to-r from-blue-900/40 to-purple-900/40 border-blue-500/30' 
-                          : 'bg-white/5 border-white/5 hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="w-16 font-black text-xl text-white/70">
-                        #{index + 1}
-                      </div>
-                      
-                      <div className="flex-1 flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center font-black">
-                          {item.user.firstName[0]}
-                        </div>
-                        <div>
-                          <div className="font-bold flex items-center gap-2">
-                            {item.user.firstName} {item.user.lastName}
-                            {item.userId === user?.id && <span className="text-[10px] bg-blue-500 text-white px-2 py-0.5 rounded-full uppercase tracking-widest">You</span>}
+                {/* Data Rows */}
+                <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-4)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                    {data.map((item, index) => {
+                      const isCurrentUser = item.userId === user?.id;
+                      return (
+                        <div 
+                          key={`${item.userId}-${period}-${scope}`}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            padding: 'var(--space-3) var(--space-4)',
+                            borderRadius: 'var(--radius-md)',
+                            border: '1px solid',
+                            borderColor: isCurrentUser ? 'var(--accent)' : 'var(--border-subtle)',
+                            background: isCurrentUser ? 'var(--accent-light)' : 'var(--bg-surface-1)',
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          <div style={{ width: 60, fontWeight: 600, fontSize: 16, color: isCurrentUser ? 'var(--accent)' : 'var(--text-secondary)' }}>
+                            #{index + 1}
                           </div>
-                          {scope !== 'GLOBAL' && (
-                            <div className="text-xs text-white/50">
-                              {scope === 'COUNTRY' ? item.country : scope === 'STATE' ? item.state : scope === 'COLLEGE' ? item.college : ''}
+                          
+                          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+                            <div style={{ 
+                              width: 36, height: 36, borderRadius: 'var(--radius-full)', 
+                              background: isCurrentUser ? 'var(--accent)' : 'var(--bg-surface-3)', 
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                              fontWeight: 600, color: isCurrentUser ? '#fff' : 'var(--text-primary)' 
+                            }}>
+                              {item.user.firstName[0]?.toUpperCase()}
                             </div>
-                          )}
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                                <Link href={`/profile/${item.userId}`} style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', textDecoration: 'none' }}>
+                                  {item.user.firstName} {item.user.lastName}
+                                </Link>
+                                {isCurrentUser && (
+                                  <span className="badge" style={{ padding: '2px 6px', fontSize: 10 }}>You</span>
+                                )}
+                              </div>
+                              {scope !== 'GLOBAL' && (
+                                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
+                                  {scope === 'COUNTRY' ? item.country : scope === 'STATE' ? item.state : scope === 'COLLEGE' ? item.college : ''}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div style={{ width: 80, textAlign: 'right', fontSize: 13, color: '#f59e0b', fontWeight: 500 }}>
+                            Lvl {item.level || 1}
+                          </div>
+                          <div style={{ width: 100, textAlign: 'right', fontWeight: 600, fontSize: 16, color: 'var(--text-primary)' }}>
+                            {item.score.toLocaleString()}
+                          </div>
                         </div>
-                      </div>
-
-                      <div className="w-24 text-right font-mono text-sm text-yellow-400">
-                        Lvl {item.level || 1}
-                      </div>
-                      <div className="w-24 text-right font-black text-lg">
-                        {item.score}
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-                
-                {isLoading && (
-                  <div className="text-center py-8 text-white/50 animate-pulse font-bold">
-                    Loading Data...
+                      );
+                    })}
                   </div>
-                )}
-                
-                {!isLoading && data.length === 0 && (
-                  <div className="text-center py-12 text-white/50">
-                    No records found for this filter.
-                  </div>
-                )}
+                  
+                  {isLoading && (
+                    <div style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--text-tertiary)', fontSize: 14 }}>
+                      Loading data...
+                    </div>
+                  )}
+                  
+                  {!isLoading && data.length === 0 && (
+                    <div style={{ textAlign: 'center', padding: 'var(--space-12)', color: 'var(--text-tertiary)', fontSize: 14 }}>
+                      No records found for this filter.
+                    </div>
+                  )}
 
-                <div ref={loaderRef} className="h-10" />
+                  <div ref={loaderRef} style={{ height: 40 }} />
+                </div>
+              </>
+            )}
+
+          </div>
+        </main>
+
+        {/* Right Sidebar: Filters */}
+        <aside className="sidebar">
+          <div className="card" style={{ padding: 'var(--space-6)' }}>
+            <div style={{ marginBottom: 'var(--space-6)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
+                <Trophy size={20} style={{ color: 'var(--accent)' }} />
+                <h1 style={{ fontSize: 20, fontWeight: 600 }}>Leaderboard</h1>
               </div>
-            </>
-          )}
+              <p style={{ color: 'var(--text-tertiary)', fontSize: 13 }}>Realtime global rankings.</p>
+            </div>
+            
+            <div style={{ marginBottom: 'var(--space-6)' }}>
+              <div style={{ position: 'relative' }}>
+                <Search size={16} style={{ position: 'absolute', left: 'var(--space-3)', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)' }} />
+                <input 
+                  type="text" 
+                  placeholder="Search user..."
+                  className="input-field"
+                  style={{ width: '100%', paddingLeft: 'var(--space-9)' }}
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
 
-        </div>
+            <div style={{ marginBottom: 'var(--space-6)' }}>
+              <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 'var(--space-3)' }}>Time Period</h3>
+              <div className="sidebar-nav">
+                {['ALL_TIME', 'WEEKLY', 'MONTHLY'].map(p => (
+                  <button 
+                    key={p}
+                    onClick={() => setPeriod(p)}
+                    className={`sidebar-link ${period === p ? 'sidebar-link-active' : ''}`}
+                  >
+                    {p.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      </main>
+            <div>
+              <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 'var(--space-3)' }}>Scope Filter</h3>
+              <div className="sidebar-nav">
+                {[
+                  { id: 'GLOBAL', label: 'Global', icon: Globe },
+                  { id: 'FRIENDS', label: 'Friends', icon: Users },
+                  { id: 'COUNTRY', label: 'Country', icon: MapPin },
+                  { id: 'STATE', label: 'State', icon: Map },
+                  { id: 'COLLEGE', label: 'College', icon: GraduationCap }
+                ].map(s => (
+                  <button 
+                    key={s.id}
+                    onClick={() => setScope(s.id)}
+                    className={`sidebar-link ${scope === s.id ? 'sidebar-link-active' : ''}`}
+                  >
+                    <s.icon size={16} />
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
     </div>
   );
 }

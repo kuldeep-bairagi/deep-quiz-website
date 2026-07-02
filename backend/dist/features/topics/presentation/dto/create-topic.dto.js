@@ -15,6 +15,9 @@ class CreateTopicDto {
     name;
     description;
     categoryId;
+    sortOrder;
+    estimatedMinutes;
+    isActive;
 }
 exports.CreateTopicDto = CreateTopicDto;
 __decorate([
@@ -32,4 +35,21 @@ __decorate([
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreateTopicDto.prototype, "categoryId", void 0);
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CreateTopicDto.prototype, "sortOrder", void 0);
+__decorate([
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(1),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], CreateTopicDto.prototype, "estimatedMinutes", void 0);
+__decorate([
+    (0, class_validator_1.IsBoolean)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], CreateTopicDto.prototype, "isActive", void 0);
 //# sourceMappingURL=create-topic.dto.js.map

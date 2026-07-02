@@ -27,7 +27,7 @@ let LeaderboardController = class LeaderboardController {
             scope,
             page: parseInt(page, 10),
             limit: parseInt(limit, 10),
-            search
+            search,
         });
     }
 };

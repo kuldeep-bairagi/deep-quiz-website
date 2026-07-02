@@ -3,6 +3,8 @@ export declare class AnswerDto {
     selectedOptionId: string;
 }
 export declare class SubmitResultDto {
+    sessionId?: string;
     topicId: string;
+    totalQuestions?: number;
     answers: AnswerDto[];
 }

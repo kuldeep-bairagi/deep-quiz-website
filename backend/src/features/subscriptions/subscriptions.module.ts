@@ -9,7 +9,12 @@ import { PrismaModule } from '../../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [SubscriptionsController],
-  providers: [SubscriptionsService, StripeService, RazorpayService, BillingService],
-  exports: [SubscriptionsService]
+  providers: [
+    SubscriptionsService,
+    StripeService,
+    RazorpayService,
+    BillingService,
+  ],
+  exports: [SubscriptionsService],
 })
 export class SubscriptionsModule {}

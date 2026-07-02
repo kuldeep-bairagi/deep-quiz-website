@@ -2,19 +2,18 @@
 
 import { useState, useEffect } from 'react';
 import { gamificationAPI, userAPI } from '@/lib/api';
-import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useToast } from '@/context/ToastContext';
+import { Flame, Gift, Shield, Lock, Unlock } from 'lucide-react';
 
 export default function RewardsCenter() {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { toast } = useToast();
   const router = useRouter();
   
   const [activeTab, setActiveTab] = useState<'streak' | 'spin' | 'battlepass'>('spin');
   const [stats, setStats] = useState<any>(null);
-  
-  const [streakData, setStreakData] = useState<any>(null);
   const [battlePass, setBattlePass] = useState<any>(null);
   
   const [spinResult, setSpinResult] = useState<any>(null);
@@ -30,7 +29,7 @@ export default function RewardsCenter() {
     }
   }, [isLoading, isAuthenticated, user]);
 
-  const loadData = async () => {
+  async function loadData() {
     try {
       const db = await userAPI.getDashboard(user!.id);
       setStats(db);
@@ -40,34 +39,32 @@ export default function RewardsCenter() {
     } catch (err) {
       console.error(err);
     }
-  };
+  }
 
   const handleClaimStreak = async () => {
     try {
       const res = await gamificationAPI.processStreak();
-      setStreakData(res);
-      alert(`Streak active! ${res.streak} days. You earned ${res.coinsAwarded} coins.`);
-      loadData(); // refresh coins
+      toast(`Streak active! ${res.streak} days. You earned ${res.coinsAwarded} coins.`, 'success');
+      loadData();
     } catch (err: any) {
-      alert(err.message);
+      toast(err.message, 'error');
     }
   };
 
   const handleSpin = async () => {
-    if (stats?.coins < 100) return alert('Not enough coins!');
+    if (stats?.coins < 100) return toast('Not enough coins!', 'error');
     setIsSpinning(true);
     setSpinResult(null);
     
     try {
       const res = await gamificationAPI.spinWheel();
-      // fake delay for animation
       setTimeout(() => {
         setSpinResult(res.reward);
         setIsSpinning(false);
-        loadData(); // refresh coins
+        loadData();
       }, 3000);
     } catch (err: any) {
-      alert(err.message);
+      toast(err.message, 'error');
       setIsSpinning(false);
     }
   };
@@ -75,171 +72,221 @@ export default function RewardsCenter() {
   if (isLoading || !user) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-white font-sans">
-      <Navbar />
-      
-      <main className="max-w-6xl mx-auto px-6 pt-24 pb-12">
-        <div className="flex flex-col md:flex-row items-start justify-between gap-8 mb-12">
-          <div>
-            <h1 className="text-4xl font-black bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-orange-500 mb-2">
-              Reward Center
-            </h1>
-            <p className="text-white/60 text-lg">Claim daily streaks, spin the wheel, and unlock battle pass tiers!</p>
-          </div>
-          
-          <div className="flex gap-4 bg-white/5 p-2 rounded-xl border border-white/10">
-            <button onClick={() => setActiveTab('spin')} className={`px-6 py-2 rounded-lg font-bold transition-all ${activeTab === 'spin' ? 'bg-orange-500 text-white' : 'hover:bg-white/10'}`}>🎡 Spin Wheel</button>
-            <button onClick={() => setActiveTab('streak')} className={`px-6 py-2 rounded-lg font-bold transition-all ${activeTab === 'streak' ? 'bg-orange-500 text-white' : 'hover:bg-white/10'}`}>🔥 Daily Streak</button>
-            <button onClick={() => setActiveTab('battlepass')} className={`px-6 py-2 rounded-lg font-bold transition-all ${activeTab === 'battlepass' ? 'bg-orange-500 text-white' : 'hover:bg-white/10'}`}>🛡️ Battle Pass</button>
-          </div>
+    <div className="container" style={{ padding: 'var(--space-8) var(--space-4)', minHeight: 'calc(100vh - var(--nav-height))' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-4)', marginBottom: 'var(--space-8)' }}>
+        <div>
+          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 'var(--space-2)' }}>Reward Center</h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 16 }}>Claim daily streaks, spin the wheel, and unlock battle pass tiers!</p>
         </div>
+        
+        <div style={{ display: 'flex', gap: 'var(--space-2)', background: 'var(--bg-surface-1)', padding: 'var(--space-2)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-default)' }}>
+          <button 
+            onClick={() => setActiveTab('spin')} 
+            className={`btn ${activeTab === 'spin' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+          >
+            <Gift size={16} /> Spin Wheel
+          </button>
+          <button 
+            onClick={() => setActiveTab('streak')} 
+            className={`btn ${activeTab === 'streak' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+          >
+            <Flame size={16} /> Daily Streak
+          </button>
+          <button 
+            onClick={() => setActiveTab('battlepass')} 
+            className={`btn ${activeTab === 'battlepass' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+          >
+            <Shield size={16} /> Battle Pass
+          </button>
+        </div>
+      </div>
 
-        <AnimatePresence mode="wait">
-          
-          {/* SPIN WHEEL */}
-          {activeTab === 'spin' && (
-            <motion.div key="spin" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0}} className="flex flex-col items-center py-12">
-              <div className="bg-white/5 border border-white/10 p-12 rounded-[3rem] flex flex-col items-center w-full max-w-2xl relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-yellow-500/10 to-purple-500/10 pointer-events-none" />
-                
-                <h2 className="text-3xl font-black mb-8 text-center z-10">Fortune Wheel</h2>
-                
-                {/* The "Wheel" */}
-                <motion.div 
-                  className="w-64 h-64 rounded-full border-8 border-white/20 mb-8 relative flex items-center justify-center overflow-hidden z-10 bg-black/50"
-                  animate={isSpinning ? { rotate: 360 * 5 } : { rotate: 0 }}
-                  transition={{ duration: 3, ease: "easeOut" }}
-                >
-                  <div className="absolute w-full h-1 bg-white/20 rotate-0"></div>
-                  <div className="absolute w-full h-1 bg-white/20 rotate-45"></div>
-                  <div className="absolute w-full h-1 bg-white/20 rotate-90"></div>
-                  <div className="absolute w-full h-1 bg-white/20 rotate-135"></div>
-                  <div className="text-4xl font-black text-white/50 z-20">?</div>
-                </motion.div>
-                
-                <div className="z-10 text-center mb-8">
-                  <button 
-                    onClick={handleSpin}
-                    disabled={isSpinning || stats?.coins < 100}
-                    className="px-12 py-4 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 disabled:scale-100 shadow-[0_0_30px_rgba(234,179,8,0.3)]"
-                  >
-                    {isSpinning ? 'SPINNING...' : 'SPIN FOR 100 🪙'}
-                  </button>
-                  <p className="text-white/50 text-sm mt-4 font-bold">Your Balance: {stats?.coins || 0} Coins</p>
-                </div>
-
-                {spinResult && !isSpinning && (
-                  <motion.div initial={{scale:0}} animate={{scale:1}} className="z-10 bg-green-500/20 text-green-400 px-8 py-4 rounded-xl border border-green-500/50 font-black text-2xl text-center">
-                    🎉 YOU WON: {spinResult.label}! 🎉
-                  </motion.div>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* DAILY STREAK */}
-          {activeTab === 'streak' && (
-            <motion.div key="streak" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0}} className="grid md:grid-cols-2 gap-8">
-              <div className="bg-gradient-to-br from-orange-500/20 to-red-500/20 border border-orange-500/30 p-8 rounded-3xl flex flex-col items-center justify-center text-center">
-                <div className="text-8xl mb-6">🔥</div>
-                <h3 className="text-3xl font-black mb-2">Current Streak</h3>
-                <div className="text-6xl font-black text-orange-400 mb-8">{stats?.streakCount || 0} Days</div>
-                <button 
-                  onClick={handleClaimStreak}
-                  className="w-full py-4 bg-orange-500 hover:bg-orange-600 rounded-xl font-bold text-lg transition-colors"
-                >
-                  Claim Daily Login Bonus
-                </button>
+      <div>
+        
+        {/* SPIN WHEEL */}
+        {activeTab === 'spin' && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: 'var(--space-8) 0' }}>
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', maxWidth: 600, padding: 'var(--space-12) var(--space-8)' }}>
+              
+              <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 'var(--space-8)' }}>Fortune Wheel</h2>
+              
+              <div 
+                style={{ 
+                  width: 250, height: 250, borderRadius: 'var(--radius-full)', 
+                  border: '8px solid var(--border-default)', marginBottom: 'var(--space-8)', 
+                  position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                  overflow: 'hidden', background: 'var(--bg-surface-3)',
+                  transition: isSpinning ? 'transform 3s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none',
+                  transform: isSpinning ? 'rotate(1800deg)' : 'rotate(0deg)'
+                }}
+              >
+                <div style={{ position: 'absolute', width: '100%', height: 4, background: 'var(--border-default)', transform: 'rotate(0deg)' }}></div>
+                <div style={{ position: 'absolute', width: '100%', height: 4, background: 'var(--border-default)', transform: 'rotate(45deg)' }}></div>
+                <div style={{ position: 'absolute', width: '100%', height: 4, background: 'var(--border-default)', transform: 'rotate(90deg)' }}></div>
+                <div style={{ position: 'absolute', width: '100%', height: 4, background: 'var(--border-default)', transform: 'rotate(135deg)' }}></div>
+                <div style={{ fontSize: 48, fontWeight: 800, color: 'var(--text-tertiary)', zIndex: 10 }}>?</div>
               </div>
               
-              <div className="bg-white/5 border border-white/10 p-8 rounded-3xl">
-                <h3 className="text-2xl font-bold mb-6">Streak Rewards</h3>
-                <ul className="space-y-4">
-                  <li className="flex justify-between items-center bg-white/5 p-4 rounded-xl">
-                    <span className="font-bold text-white/70">Day 1</span>
-                    <span className="font-bold text-yellow-400">+50 Coins</span>
-                  </li>
-                  <li className="flex justify-between items-center bg-white/5 p-4 rounded-xl border border-orange-500/30">
-                    <span className="font-bold text-white">Day 2</span>
-                    <span className="font-bold text-yellow-400">+60 Coins</span>
-                  </li>
-                  <li className="flex justify-between items-center bg-white/5 p-4 rounded-xl">
-                    <span className="font-bold text-white/70">Day 3</span>
-                    <span className="font-bold text-yellow-400">+70 Coins</span>
-                  </li>
-                  <li className="flex justify-between items-center bg-white/5 p-4 rounded-xl">
-                    <span className="font-bold text-white/70">Day 4+ (Caps at 300/day)</span>
-                    <span className="font-bold text-yellow-400">Escalating</span>
-                  </li>
-                </ul>
-              </div>
-            </motion.div>
-          )}
-
-          {/* BATTLE PASS */}
-          {activeTab === 'battlepass' && battlePass && (
-            <motion.div key="battlepass" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0}}>
-              <div className="bg-white/5 border border-white/10 p-8 rounded-3xl mb-8 flex flex-col md:flex-row justify-between items-center gap-6">
-                <div>
-                  <h2 className="text-3xl font-black mb-2">{battlePass.season.name}</h2>
-                  <p className="text-white/50">Gain XP by taking quizzes to unlock tiers.</p>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm font-bold text-white/50 uppercase tracking-widest mb-1">Your Tier</div>
-                  <div className="text-5xl font-black text-blue-400">{battlePass.userProgression.tier}</div>
-                </div>
+              <div style={{ textAlign: 'center', marginBottom: 'var(--space-8)' }}>
+                <button 
+                  onClick={handleSpin}
+                  disabled={isSpinning || stats?.coins < 100}
+                  className="btn btn-primary"
+                  style={{ padding: 'var(--space-4) var(--space-12)', fontSize: 18 }}
+                >
+                  {isSpinning ? 'SPINNING...' : 'SPIN FOR 100 🪙'}
+                </button>
+                <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginTop: 'var(--space-4)', fontWeight: 600 }}>
+                  Your Balance: {stats?.coins || 0} Coins
+                </p>
               </div>
 
-              <div className="space-y-4 relative">
-                {/* Track Line */}
-                <div className="absolute left-8 top-0 bottom-0 w-1 bg-white/10 hidden md:block"></div>
+              {spinResult && !isSpinning && (
+                <div style={{ 
+                  background: 'rgba(34, 197, 94, 0.1)', color: 'var(--success)', 
+                  padding: 'var(--space-4) var(--space-8)', borderRadius: 'var(--radius-md)', 
+                  border: '1px solid rgba(34, 197, 94, 0.2)', fontWeight: 700, fontSize: 20, textAlign: 'center' 
+                }}>
+                  🎉 YOU WON: {spinResult.label}! 🎉
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
-                {battlePass.season.tiers.map((tier: any) => {
-                  const isUnlocked = battlePass.userProgression.currentXp >= tier.xpRequired;
-                  return (
-                    <div key={tier.id} className={`relative flex flex-col md:flex-row gap-6 p-6 rounded-2xl border ${isUnlocked ? 'bg-blue-900/20 border-blue-500/30' : 'bg-white/5 border-white/10 opacity-70'}`}>
-                      <div className="flex flex-col items-center justify-center bg-black/50 w-16 h-16 rounded-xl shrink-0 z-10 border border-white/10">
-                        <span className="text-xs font-bold text-white/50">TIER</span>
-                        <span className="text-2xl font-black">{tier.level}</span>
+        {/* DAILY STREAK */}
+        {activeTab === 'streak' && (
+          <div className="grid-2">
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 'var(--space-12) var(--space-6)', border: '1px solid var(--accent)' }}>
+              <Flame size={64} style={{ color: 'var(--accent)', marginBottom: 'var(--space-6)' }} />
+              <h3 style={{ fontSize: 24, fontWeight: 700, marginBottom: 'var(--space-2)' }}>Current Streak</h3>
+              <div style={{ fontSize: 64, fontWeight: 800, color: 'var(--accent)', marginBottom: 'var(--space-8)' }}>{stats?.streakCount || 0} Days</div>
+              <button 
+                onClick={handleClaimStreak}
+                className="btn btn-primary"
+                style={{ width: '100%', padding: 'var(--space-4)' }}
+              >
+                Claim Daily Login Bonus
+              </button>
+            </div>
+            
+            <div className="card">
+              <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 'var(--space-6)' }}>Streak Rewards</h3>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                <li style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface-2)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Day 1</span>
+                  <span style={{ fontWeight: 700, color: '#f59e0b' }}>+50 Coins</span>
+                </li>
+                <li style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--accent-light)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', border: '1px solid var(--accent)' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--accent)' }}>Day 2</span>
+                  <span style={{ fontWeight: 800, color: '#f59e0b' }}>+60 Coins</span>
+                </li>
+                <li style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface-2)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Day 3</span>
+                  <span style={{ fontWeight: 700, color: '#f59e0b' }}>+70 Coins</span>
+                </li>
+                <li style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface-2)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-default)' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Day 4+ (Caps at 300/day)</span>
+                  <span style={{ fontWeight: 700, color: '#f59e0b' }}>Escalating</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {/* BATTLE PASS */}
+        {activeTab === 'battlepass' && battlePass && (
+          <div>
+            <div className="card" style={{ marginBottom: 'var(--space-8)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-6)' }}>
+              <div>
+                <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 'var(--space-2)' }}>{battlePass.season.name}</h2>
+                <p style={{ color: 'var(--text-secondary)' }}>Gain XP by taking quizzes to unlock tiers.</p>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 'var(--space-1)' }}>Your Tier</div>
+                <div style={{ fontSize: 48, fontWeight: 800, color: 'var(--accent)' }}>{battlePass.userProgression.tier}</div>
+              </div>
+            </div>
+
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              <div style={{ position: 'absolute', left: 40, top: 0, bottom: 0, width: 4, background: 'var(--border-default)', zIndex: 0 }}></div>
+
+              {battlePass.season.tiers.map((tier: any) => {
+                const isUnlocked = battlePass.userProgression.currentXp >= tier.xpRequired;
+                return (
+                  <div key={tier.id} className="card" style={{ 
+                    position: 'relative', display: 'flex', gap: 'var(--space-6)', 
+                    opacity: isUnlocked ? 1 : 0.7, 
+                    borderColor: isUnlocked ? 'var(--accent)' : 'var(--border-default)', 
+                    background: isUnlocked ? 'var(--bg-surface-1)' : 'var(--bg-surface-2)', 
+                    alignItems: 'center', zIndex: 1 
+                  }}>
+                    <div style={{ 
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', 
+                      background: isUnlocked ? 'var(--accent)' : 'var(--bg-surface-3)', 
+                      width: 80, height: 80, borderRadius: 'var(--radius-md)', 
+                      border: '1px solid var(--border-default)', flexShrink: 0,
+                      color: isUnlocked ? '#fff' : 'var(--text-secondary)'
+                    }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>TIER</span>
+                      <span style={{ fontSize: 24, fontWeight: 800 }}>{tier.level}</span>
+                    </div>
+                    
+                    <div className="grid-2" style={{ flex: 1, gap: 'var(--space-4)' }}>
+                      {/* Free Reward */}
+                      <div style={{ 
+                        background: 'var(--bg-surface-2)', padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', 
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--border-default)' 
+                      }}>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-tertiary)', marginBottom: 'var(--space-1)' }}>FREE PASS</div>
+                          <div style={{ fontWeight: 600, fontSize: 16 }}>{tier.freeRewardVal} {tier.freeRewardType}</div>
+                        </div>
+                        {isUnlocked ? (
+                          <span className="badge" style={{ background: 'rgba(34, 197, 94, 0.1)', color: 'var(--success)' }}>
+                            <Unlock size={14} style={{ marginRight: 4 }} /> Unlocked
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-tertiary)' }}>{tier.xpRequired} XP</span>
+                        )}
                       </div>
                       
-                      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Free Reward */}
-                        <div className="bg-black/30 p-4 rounded-xl flex justify-between items-center">
-                          <div>
-                            <div className="text-xs font-bold text-white/50 mb-1">FREE PASS</div>
-                            <div className="font-bold">{tier.freeRewardVal} {tier.freeRewardType}</div>
+                      {/* Premium Reward */}
+                      <div style={{ 
+                        padding: 'var(--space-4)', borderRadius: 'var(--radius-md)', display: 'flex', justifyContent: 'space-between', 
+                        alignItems: 'center', 
+                        background: battlePass.userProgression.isPremium ? 'var(--accent-light)' : 'var(--bg-surface-2)', 
+                        border: battlePass.userProgression.isPremium ? '1px solid var(--accent)' : '1px solid var(--border-default)' 
+                      }}>
+                        <div>
+                          <div style={{ 
+                            fontSize: 12, fontWeight: 700, color: battlePass.userProgression.isPremium ? 'var(--accent)' : 'var(--text-tertiary)', 
+                            marginBottom: 'var(--space-1)', display: 'flex', alignItems: 'center', gap: 'var(--space-1)' 
+                          }}>
+                            <span>PREMIUM</span> 
+                            {!battlePass.userProgression.isPremium && <Lock size={12} />}
                           </div>
-                          {isUnlocked ? (
-                            <span className="px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-bold">Unlocked</span>
-                          ) : (
-                            <span className="text-xs font-bold text-white/30">{tier.xpRequired} XP</span>
-                          )}
+                          <div style={{ fontWeight: 600, fontSize: 16 }}>{tier.premiumRewardVal} {tier.premiumRewardType}</div>
                         </div>
-                        
-                        {/* Premium Reward */}
-                        <div className={`p-4 rounded-xl flex justify-between items-center ${battlePass.userProgression.isPremium ? 'bg-gradient-to-r from-purple-900/50 to-blue-900/50 border border-purple-500/30' : 'bg-black/30 border border-white/5'}`}>
-                          <div>
-                            <div className="text-xs font-bold text-purple-400 mb-1 flex items-center gap-1">
-                              <span>PREMIUM</span> 
-                              {!battlePass.userProgression.isPremium && <span className="text-white/30">🔒</span>}
-                            </div>
-                            <div className="font-bold">{tier.premiumRewardVal} {tier.premiumRewardType}</div>
-                          </div>
-                          {isUnlocked && battlePass.userProgression.isPremium ? (
-                            <span className="px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-bold">Unlocked</span>
-                          ) : null}
-                        </div>
+                        {isUnlocked && battlePass.userProgression.isPremium ? (
+                          <span className="badge" style={{ background: 'rgba(34, 197, 94, 0.1)', color: 'var(--success)' }}>
+                            <Unlock size={14} style={{ marginRight: 4 }} /> Unlocked
+                          </span>
+                        ) : null}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-        </AnimatePresence>
-      </main>
+      </div>
     </div>
   );
 }

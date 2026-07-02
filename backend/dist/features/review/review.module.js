@@ -18,7 +18,7 @@ exports.ReviewModule = ReviewModule = __decorate([
     (0, common_1.Module)({
         imports: [prisma_module_1.PrismaModule],
         controllers: [review_controller_1.ReviewController],
-        providers: [review_service_1.ReviewService]
+        providers: [review_service_1.ReviewService],
     })
 ], ReviewModule);
 //# sourceMappingURL=review.module.js.map

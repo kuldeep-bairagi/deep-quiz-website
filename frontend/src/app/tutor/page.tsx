@@ -2,10 +2,9 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { aiAPI } from '@/lib/api';
-import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { Bot, Send, MoreHorizontal } from 'lucide-react';
 
 export default function TutorChat() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -38,7 +37,7 @@ export default function TutorChat() {
     setIsTyping(true);
 
     try {
-      const res = await aiAPI.chatTutor(userMessage, messages.slice(1)); // Exclude the hardcoded first greeting from history
+      const res = await aiAPI.chatTutor(userMessage, messages.slice(1));
       setMessages(prev => [...prev, { role: 'model', content: res.reply }]);
     } catch (err: any) {
       setMessages(prev => [...prev, { role: 'model', content: "Sorry, I'm having trouble connecting right now. " + err.message }]);
@@ -50,67 +49,95 @@ export default function TutorChat() {
   if (isLoading || !user) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-white font-sans flex flex-col">
-      <Navbar />
-      
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col mt-20 h-[calc(100vh-5rem)]">
+    <div className="container" style={{ padding: 'var(--space-8) var(--space-4)', minHeight: 'calc(100vh - var(--nav-height))', display: 'flex', flexDirection: 'column' }}>
+      <main style={{ flex: 1, maxWidth: 800, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', height: 'calc(100vh - var(--nav-height) - var(--space-16))' }}>
         
         {/* Header */}
-        <div className="bg-white/5 border border-white/10 p-6 rounded-t-2xl backdrop-blur flex items-center justify-between">
+        <div style={{ 
+          background: 'var(--bg-surface-1)', border: '1px solid var(--border-default)', 
+          padding: 'var(--space-4) var(--space-6)', borderTopLeftRadius: 'var(--radius-xl)', 
+          borderTopRightRadius: 'var(--radius-xl)', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          borderBottom: 'none'
+        }}>
           <div>
-            <h1 className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 flex items-center gap-2">
-              🤖 Gemini AI Tutor
+            <h1 style={{ fontSize: 20, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              <Bot size={24} style={{ color: 'var(--accent)' }} />
+              Gemini AI Tutor
             </h1>
-            <p className="text-white/50 text-sm mt-1">Ask questions, request explanations, or practice concepts.</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 'var(--space-1)' }}>
+              Ask questions, request explanations, or practice concepts.
+            </p>
           </div>
-          <div className="text-xs font-bold px-3 py-1 bg-[var(--accent-primary)]/20 text-[var(--accent-primary)] rounded-full">
+          <div className="badge" style={{ background: 'var(--accent-light)', color: 'var(--accent)' }}>
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', marginRight: 6 }}></div>
             Online
           </div>
         </div>
 
         {/* Chat Area */}
-        <div className="flex-1 overflow-y-auto p-6 bg-black/20 border-x border-white/10 space-y-6">
+        <div style={{ 
+          flex: 1, overflowY: 'auto', padding: 'var(--space-6)', 
+          background: 'var(--bg-surface-2)', borderLeft: '1px solid var(--border-default)', 
+          borderRight: '1px solid var(--border-default)', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' 
+        }}>
           {messages.map((msg, i) => (
-            <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              key={i} 
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div className={`max-w-[80%] rounded-2xl p-4 ${msg.role === 'user' ? 'bg-gradient-to-r from-blue-600 to-blue-700 rounded-tr-sm' : 'bg-white/10 rounded-tl-sm'}`}>
-                {msg.role === 'model' && <div className="text-xs font-bold text-blue-400 mb-1">AI Tutor</div>}
-                <div className="text-sm md:text-base leading-relaxed whitespace-pre-wrap">{msg.content}</div>
+            <div key={i} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
+              <div style={{ 
+                maxWidth: '85%', padding: 'var(--space-4) var(--space-5)', 
+                borderRadius: 'var(--radius-lg)', 
+                borderTopRightRadius: msg.role === 'user' ? 4 : 'var(--radius-lg)', 
+                borderTopLeftRadius: msg.role === 'model' ? 4 : 'var(--radius-lg)', 
+                background: msg.role === 'user' ? 'var(--accent)' : 'var(--bg-surface-1)',
+                border: msg.role === 'user' ? 'none' : '1px solid var(--border-default)',
+                color: msg.role === 'user' ? '#fff' : 'var(--text-primary)',
+                boxShadow: msg.role === 'user' ? '0 4px 12px rgba(99, 102, 241, 0.2)' : '0 2px 8px rgba(0,0,0,0.05)'
+              }}>
+                {msg.role === 'model' && (
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginBottom: 'var(--space-2)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Bot size={14} /> AI Tutor
+                  </div>
+                )}
+                <div style={{ fontSize: 15, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{msg.content}</div>
               </div>
-            </motion.div>
+            </div>
           ))}
+          
           {isTyping && (
-             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
-               <div className="bg-white/10 rounded-2xl rounded-tl-sm p-4 flex gap-1">
-                 <div className="w-2 h-2 bg-white/50 rounded-full animate-bounce" />
-                 <div className="w-2 h-2 bg-white/50 rounded-full animate-bounce" style={{animationDelay: '0.2s'}} />
-                 <div className="w-2 h-2 bg-white/50 rounded-full animate-bounce" style={{animationDelay: '0.4s'}} />
+             <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+               <div style={{ 
+                 background: 'var(--bg-surface-1)', border: '1px solid var(--border-default)',
+                 borderRadius: 'var(--radius-lg)', borderTopLeftRadius: 4, 
+                 padding: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' 
+               }}>
+                 <MoreHorizontal size={20} style={{ color: 'var(--text-tertiary)', animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }} />
                </div>
-             </motion.div>
+             </div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
         {/* Input Area */}
-        <div className="bg-white/5 border border-white/10 p-4 rounded-b-2xl backdrop-blur">
-          <form onSubmit={handleSend} className="flex gap-4">
+        <div style={{ 
+          background: 'var(--bg-surface-1)', border: '1px solid var(--border-default)', 
+          padding: 'var(--space-4)', borderBottomLeftRadius: 'var(--radius-xl)', 
+          borderBottomRightRadius: 'var(--radius-xl)', borderTop: 'none'
+        }}>
+          <form onSubmit={handleSend} style={{ display: 'flex', gap: 'var(--space-3)' }}>
             <input 
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Ask the AI Tutor anything..."
-              className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-[var(--accent-primary)] transition-colors"
+              className="input-field"
+              style={{ flex: 1, marginBottom: 0, borderRadius: 'var(--radius-full)', paddingLeft: 'var(--space-5)' }}
             />
             <button 
               type="submit" 
               disabled={isTyping || !input.trim()}
-              className="px-8 py-3 bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] rounded-xl font-bold transition-colors disabled:opacity-50"
+              className="btn btn-primary"
+              style={{ borderRadius: 'var(--radius-full)', width: 48, height: 48, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (isTyping || !input.trim()) ? 0.5 : 1 }}
             >
-              Send
+              <Send size={18} style={{ marginLeft: 2 }} />
             </button>
           </form>
         </div>

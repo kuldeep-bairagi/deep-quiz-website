@@ -13,7 +13,7 @@ export class ReviewService {
           include: {
             options: true,
             topic: true,
-          }
+          },
         },
         chosenOption: true,
       },

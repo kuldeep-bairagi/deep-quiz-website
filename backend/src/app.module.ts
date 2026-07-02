@@ -17,15 +17,18 @@ import { AdminModule } from './features/admin/admin.module';
 import { LeaderboardModule } from './features/leaderboard/leaderboard.module';
 import { CommunityModule } from './features/community/community.module';
 import { SocialModule } from './features/social/social.module';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { CacheModule } from '@nestjs/cache-manager';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100, // 100 requests per minute
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100, // 100 requests per minute
+      },
+    ]),
     CacheModule.register({
       isGlobal: true,
       ttl: 30000, // 30 seconds default
@@ -48,6 +51,12 @@ import { CacheModule } from '@nestjs/cache-manager';
     SocialModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

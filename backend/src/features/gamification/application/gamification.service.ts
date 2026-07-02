@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 
 @Injectable()
@@ -7,18 +11,19 @@ export class GamificationService {
 
   // 1. Grant XP and handle Leveling Up
   async grantXp(userId: string, xpAmount: number) {
+    const cleanXpAmount = typeof xpAmount === 'number' && !isNaN(xpAmount) ? xpAmount : 0;
     let profile = await this.prisma.profile.findUnique({ where: { userId } });
     if (!profile) {
       profile = await this.prisma.profile.create({ data: { userId } });
     }
 
-    const newXp = profile.xp + xpAmount;
-    
+    const newXp = profile.xp + cleanXpAmount;
+
     // Simple level formula: Level = floor(sqrt(XP / 100)) + 1
     // Level 1: 0-399 XP
     // Level 2: 400-899 XP
     const newLevel = Math.floor(Math.sqrt(newXp / 100)) + 1;
-    
+
     let coinsRewarded = 0;
     if (newLevel > profile.level) {
       // Reward 500 coins per level up
@@ -30,8 +35,8 @@ export class GamificationService {
       data: {
         xp: newXp,
         level: newLevel,
-        coins: { increment: coinsRewarded + Math.floor(xpAmount / 2) } // passive coin income from xp
-      }
+        coins: { increment: coinsRewarded + Math.floor(xpAmount / 2) }, // passive coin income from xp
+      },
     });
 
     return {
@@ -40,7 +45,7 @@ export class GamificationService {
       level: updatedProfile.level,
       levelUp: newLevel > profile.level,
       coinsEarned: coinsRewarded + Math.floor(xpAmount / 2),
-      totalCoins: updatedProfile.coins
+      totalCoins: updatedProfile.coins,
     };
   }
 
@@ -51,7 +56,7 @@ export class GamificationService {
 
     const now = new Date();
     const lastLogin = profile.lastLogin ? new Date(profile.lastLogin) : null;
-    
+
     let newStreak = profile.streakCount;
     let coinsAwarded = 0;
 
@@ -61,31 +66,40 @@ export class GamificationService {
     } else {
       const diffTime = Math.abs(now.getTime() - lastLogin.getTime());
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      
+
       if (diffDays === 1) {
         newStreak += 1;
-        coinsAwarded = Math.min(50 + (newStreak * 10), 300); // Caps at 300 coins/day
+        coinsAwarded = Math.min(50 + newStreak * 10, 300); // Caps at 300 coins/day
       } else if (diffDays > 1) {
         newStreak = 1; // Streak broken
         coinsAwarded = 50;
       }
     }
 
-    if (coinsAwarded > 0 || !lastLogin || (lastLogin && now.getDate() !== lastLogin.getDate())) {
+    if (
+      coinsAwarded > 0 ||
+      !lastLogin ||
+      (lastLogin && now.getDate() !== lastLogin.getDate())
+    ) {
       await this.prisma.profile.update({
         where: { userId },
         data: {
           streakCount: newStreak,
           lastLogin: now,
-          coins: { increment: coinsAwarded }
-        }
+          coins: { increment: coinsAwarded },
+        },
       });
     }
 
     return {
       streak: newStreak,
       coinsAwarded,
-      isStreakBroken: lastLogin && newStreak === 1 && Math.floor(Math.abs(now.getTime() - lastLogin.getTime()) / (1000 * 60 * 60 * 24)) > 1
+      isStreakBroken:
+        lastLogin &&
+        newStreak === 1 &&
+        Math.floor(
+          Math.abs(now.getTime() - lastLogin.getTime()) / (1000 * 60 * 60 * 24),
+        ) > 1,
     };
   }
 
@@ -96,13 +110,15 @@ export class GamificationService {
     if (!profile) throw new NotFoundException('Profile not found');
 
     if (profile.coins < SPIN_COST) {
-      throw new BadRequestException(`Not enough coins. Need ${SPIN_COST} coins to spin.`);
+      throw new BadRequestException(
+        `Not enough coins. Need ${SPIN_COST} coins to spin.`,
+      );
     }
 
     // Deduct coins
     await this.prisma.profile.update({
       where: { userId },
-      data: { coins: { decrement: SPIN_COST } }
+      data: { coins: { decrement: SPIN_COST } },
     });
 
     // Determine reward
@@ -114,15 +130,15 @@ export class GamificationService {
       // 5% chance: Jackpot
       coinsWon = 1000;
       reward = { type: 'COINS', value: 1000, label: '1000 Coins! Jackpot!' };
-    } else if (rand < 0.20) {
+    } else if (rand < 0.2) {
       // 15% chance: Rare
       coinsWon = 300;
       reward = { type: 'COINS', value: 300, label: '300 Coins' };
-    } else if (rand < 0.50) {
+    } else if (rand < 0.5) {
       // 30% chance: Uncommon
       coinsWon = 150;
       reward = { type: 'COINS', value: 150, label: '150 Coins' };
-    } else if (rand < 0.80) {
+    } else if (rand < 0.8) {
       // 30% chance: Common (break even)
       coinsWon = 100;
       reward = { type: 'COINS', value: 100, label: '100 Coins' };
@@ -135,12 +151,12 @@ export class GamificationService {
     // Award
     const updated = await this.prisma.profile.update({
       where: { userId },
-      data: { coins: { increment: coinsWon } }
+      data: { coins: { increment: coinsWon } },
     });
 
     return {
       reward,
-      newBalance: updated.coins
+      newBalance: updated.coins,
     };
   }
 
@@ -149,39 +165,69 @@ export class GamificationService {
     // For demo, we just fetch or create a mock active season
     let activeSeason = await this.prisma.season.findFirst({
       where: { isActive: true },
-      include: { tiers: { orderBy: { level: 'asc' } } }
+      include: { tiers: { orderBy: { level: 'asc' } } },
     });
 
     if (!activeSeason) {
       activeSeason = await this.prisma.season.create({
         data: {
-          name: "Season 1: The Awakening",
+          name: 'Season 1: The Awakening',
           startDate: new Date(),
           endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30), // 30 days
           isActive: true,
           tiers: {
             create: [
-              { level: 1, xpRequired: 0, freeRewardType: 'COINS', freeRewardVal: '100', premiumRewardType: 'COINS', premiumRewardVal: '500' },
-              { level: 2, xpRequired: 500, freeRewardType: 'COINS', freeRewardVal: '150', premiumRewardType: 'BADGE', premiumRewardVal: 'Pro Scholar' },
-              { level: 3, xpRequired: 1200, freeRewardType: 'COINS', freeRewardVal: '200', premiumRewardType: 'COINS', premiumRewardVal: '1000' },
-              { level: 4, xpRequired: 2500, freeRewardType: 'BADGE', freeRewardVal: 'Dedicated', premiumRewardType: 'BADGE', premiumRewardVal: 'Master Scholar' },
-            ]
-          }
+              {
+                level: 1,
+                xpRequired: 0,
+                freeRewardType: 'COINS',
+                freeRewardVal: '100',
+                premiumRewardType: 'COINS',
+                premiumRewardVal: '500',
+              },
+              {
+                level: 2,
+                xpRequired: 500,
+                freeRewardType: 'COINS',
+                freeRewardVal: '150',
+                premiumRewardType: 'BADGE',
+                premiumRewardVal: 'Pro Scholar',
+              },
+              {
+                level: 3,
+                xpRequired: 1200,
+                freeRewardType: 'COINS',
+                freeRewardVal: '200',
+                premiumRewardType: 'COINS',
+                premiumRewardVal: '1000',
+              },
+              {
+                level: 4,
+                xpRequired: 2500,
+                freeRewardType: 'BADGE',
+                freeRewardVal: 'Dedicated',
+                premiumRewardType: 'BADGE',
+                premiumRewardVal: 'Master Scholar',
+              },
+            ],
+          },
         },
-        include: { tiers: true }
+        include: { tiers: true },
       });
     }
 
     let userSeason = await this.prisma.userSeason.findUnique({
-      where: { userId_seasonId: { userId, seasonId: activeSeason.id } }
+      where: { userId_seasonId: { userId, seasonId: activeSeason.id } },
     });
 
     if (!userSeason) {
-      const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+      const sub = await this.prisma.subscription.findUnique({
+        where: { userId },
+      });
       const isPremium = sub?.plan === 'PRO' && sub?.status === 'ACTIVE';
-      
+
       userSeason = await this.prisma.userSeason.create({
-        data: { userId, seasonId: activeSeason.id, isPremium }
+        data: { userId, seasonId: activeSeason.id, isPremium },
       });
     }
 
@@ -192,8 +238,8 @@ export class GamificationService {
       userProgression: {
         tier: userSeason.currentTier,
         isPremium: userSeason.isPremium,
-        currentXp: profile?.xp || 0
-      }
+        currentXp: profile?.xp || 0,
+      },
     };
   }
 
@@ -202,7 +248,9 @@ export class GamificationService {
     return this.prisma.profile.findMany({
       orderBy: { totalScore: 'desc' },
       take: 10,
-      include: { user: { select: { firstName: true, lastName: true, email: true } } }
+      include: {
+        user: { select: { firstName: true, lastName: true, email: true } },
+      },
     });
   }
 }

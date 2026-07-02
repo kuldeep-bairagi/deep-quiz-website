@@ -25,7 +25,7 @@ let ReviewService = class ReviewService {
                     include: {
                         options: true,
                         topic: true,
-                    }
+                    },
                 },
                 chosenOption: true,
             },

@@ -17,8 +17,14 @@ let CategoriesService = class CategoriesService {
     constructor(prisma) {
         this.prisma = prisma;
     }
+    slugify(value) {
+        return value
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+    }
     async create(createCategoryDto) {
-        const slug = createCategoryDto.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        const slug = this.slugify(createCategoryDto.name);
         return this.prisma.category.create({
             data: {
                 ...createCategoryDto,
@@ -27,16 +33,117 @@ let CategoriesService = class CategoriesService {
         });
     }
     async findAll() {
-        return this.prisma.category.findMany();
-    }
-    async findOne(id) {
-        const category = await this.prisma.category.findUnique({
-            where: { id },
+        const categories = await this.prisma.category.findMany({
+            where: { isActive: true },
+            include: {
+                topics: {
+                    where: { isActive: true },
+                    include: {
+                        questions: {
+                            where: { status: 'APPROVED', isActive: true },
+                            select: { id: true },
+                        },
+                        quizSessions: {
+                            where: { status: 'COMPLETED' },
+                            select: { id: true },
+                        },
+                    },
+                },
+            },
+            orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
         });
+        return categories.map((cat) => {
+            let totalQuestions = 0;
+            let totalPlays = 0;
+            cat.topics.forEach((t) => {
+                totalQuestions += t.questions.length;
+                totalPlays += t.quizSessions.length;
+            });
+            return {
+                id: cat.id,
+                name: cat.name,
+                slug: cat.slug,
+                description: cat.description,
+                icon: cat.icon,
+                quizCount: cat.topics.length,
+                questionCount: totalQuestions,
+                totalPlays,
+            };
+        });
+    }
+    async findOne(idOrSlug) {
+        const category = await this.prisma.category.findFirst({
+            where: {
+                OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+            },
+            include: {
+                topics: {
+                    where: { isActive: true },
+                    include: {
+                        questions: {
+                            where: { status: 'APPROVED', isActive: true },
+                            select: { difficulty: true },
+                        },
+                        quizSessions: {
+                            where: { status: 'COMPLETED' },
+                            select: { id: true },
+                        },
+                    },
+                    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+                },
+            },
+        });
+        if (!category) {
+            throw new common_1.NotFoundException(`Category #${idOrSlug} not found`);
+        }
+        return {
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+            description: category.description,
+            icon: category.icon,
+            quizzes: category.topics.map((t) => ({
+                id: t.id,
+                name: t.name,
+                slug: t.slug,
+                description: t.description,
+                estimatedMinutes: t.estimatedMinutes,
+                questionCount: t.questions.length,
+                playCount: t.quizSessions.length,
+                difficulty: t.questions.length > 0
+                    ? Math.round(t.questions.reduce((sum, q) => sum + q.difficulty, 0) /
+                        t.questions.length)
+                    : 1,
+            })),
+        };
+    }
+    async update(id, dto) {
+        const category = await this.prisma.category.findUnique({ where: { id } });
         if (!category) {
             throw new common_1.NotFoundException(`Category #${id} not found`);
         }
-        return category;
+        const data = { ...dto };
+        if (dto.name && dto.name !== category.name) {
+            const slug = this.slugify(dto.name);
+            const existing = await this.prisma.category.findFirst({
+                where: { slug, id: { not: id } },
+            });
+            if (existing) {
+                throw new common_1.BadRequestException('A category with this name already exists');
+            }
+            data.slug = slug;
+        }
+        return this.prisma.category.update({ where: { id }, data });
+    }
+    async remove(id) {
+        const category = await this.prisma.category.findUnique({ where: { id } });
+        if (!category) {
+            throw new common_1.NotFoundException(`Category #${id} not found`);
+        }
+        return this.prisma.category.update({
+            where: { id },
+            data: { isActive: false },
+        });
     }
 };
 exports.CategoriesService = CategoriesService;

@@ -34,20 +34,36 @@ let LeaderboardService = class LeaderboardService {
     async getAdvancedLeaderboard(userId, dto) {
         const { period, scope, page = 1, limit = 20, search } = dto;
         const skip = (page - 1) * limit;
-        const userProfile = await this.prisma.profile.findUnique({
+        let userProfile = await this.prisma.profile.findUnique({
             where: { userId },
             include: {
                 user: {
                     include: {
                         sentFriendships: { where: { status: 'ACCEPTED' } },
-                        receivedFriendships: { where: { status: 'ACCEPTED' } }
-                    }
-                }
-            }
+                        receivedFriendships: { where: { status: 'ACCEPTED' } },
+                    },
+                },
+            },
         });
+        if (!userProfile) {
+            await this.prisma.profile.create({
+                data: { userId },
+            });
+            userProfile = await this.prisma.profile.findUnique({
+                where: { userId },
+                include: {
+                    user: {
+                        include: {
+                            sentFriendships: { where: { status: 'ACCEPTED' } },
+                            receivedFriendships: { where: { status: 'ACCEPTED' } },
+                        },
+                    },
+                },
+            });
+        }
         if (!userProfile)
             throw new common_1.BadRequestException('User profile not found');
-        let baseFilter = {};
+        const baseFilter = {};
         if (scope === LeaderboardScope.COUNTRY) {
             if (!userProfile.country)
                 throw new common_1.BadRequestException('Set your country in settings first');
@@ -65,9 +81,9 @@ let LeaderboardService = class LeaderboardService {
         }
         else if (scope === LeaderboardScope.FRIENDS) {
             const friendIds = [
-                ...userProfile.user.sentFriendships.map(f => f.addresseeId),
-                ...userProfile.user.receivedFriendships.map(f => f.requesterId),
-                userId
+                ...userProfile.user.sentFriendships.map((f) => f.addresseeId),
+                ...userProfile.user.receivedFriendships.map((f) => f.requesterId),
+                userId,
             ];
             baseFilter.userId = { in: friendIds };
         }
@@ -77,12 +93,12 @@ let LeaderboardService = class LeaderboardService {
                 OR: [
                     { firstName: { contains: search, mode: 'insensitive' } },
                     { lastName: { contains: search, mode: 'insensitive' } },
-                ]
+                ],
             };
         }
         const finalProfileWhere = {
             ...baseFilter,
-            ...(search ? { user: userFilter } : {})
+            ...(search ? { user: userFilter } : {}),
         };
         let results = [];
         let total = 0;
@@ -93,23 +109,32 @@ let LeaderboardService = class LeaderboardService {
                     orderBy: { totalScore: 'desc' },
                     skip,
                     take: limit,
-                    include: { user: { select: { id: true, firstName: true, lastName: true, email: true } } }
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                firstName: true,
+                                lastName: true,
+                                email: true,
+                            },
+                        },
+                    },
                 }),
-                this.prisma.profile.count({ where: finalProfileWhere })
+                this.prisma.profile.count({ where: finalProfileWhere }),
             ]);
-            results = profiles.map(p => ({
+            results = profiles.map((p) => ({
                 userId: p.userId,
                 score: p.totalScore,
                 level: p.level,
                 country: p.country,
                 college: p.college,
-                user: p.user
+                user: p.user,
             }));
             total = count;
         }
         else {
             const now = new Date();
-            let startDate = new Date();
+            const startDate = new Date();
             if (period === LeaderboardPeriod.WEEKLY) {
                 const day = startDate.getDay();
                 const diff = startDate.getDate() - day + (day === 0 ? -6 : 1);
@@ -122,27 +147,33 @@ let LeaderboardService = class LeaderboardService {
             }
             const matchingProfiles = await this.prisma.profile.findMany({
                 where: finalProfileWhere,
-                select: { userId: true, level: true, country: true, college: true, user: { select: { id: true, firstName: true, lastName: true } } }
+                select: {
+                    userId: true,
+                    level: true,
+                    country: true,
+                    college: true,
+                    user: { select: { id: true, firstName: true, lastName: true } },
+                },
             });
-            const userIds = matchingProfiles.map(p => p.userId);
+            const userIds = matchingProfiles.map((p) => p.userId);
             const sessionAgg = await this.prisma.quizSession.groupBy({
                 by: ['userId'],
                 where: {
                     userId: { in: userIds },
                     startedAt: { gte: startDate },
-                    status: 'COMPLETED'
+                    status: 'COMPLETED',
                 },
-                _sum: { score: true }
+                _sum: { score: true },
             });
-            let unsortedResults = sessionAgg.map(agg => {
-                const p = matchingProfiles.find(x => x.userId === agg.userId);
+            const unsortedResults = sessionAgg.map((agg) => {
+                const p = matchingProfiles.find((x) => x.userId === agg.userId);
                 return {
                     userId: agg.userId,
                     score: agg._sum.score || 0,
                     level: p?.level,
                     country: p?.country,
                     college: p?.college,
-                    user: p?.user
+                    user: p?.user,
                 };
             });
             unsortedResults.sort((a, b) => b.score - a.score);
@@ -155,8 +186,8 @@ let LeaderboardService = class LeaderboardService {
                 total,
                 page,
                 limit,
-                totalPages: Math.ceil(total / limit)
-            }
+                totalPages: Math.ceil(total / limit),
+            },
         };
     }
 };

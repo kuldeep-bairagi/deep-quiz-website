@@ -7,4 +7,9 @@ export declare class CreateQuestionDto {
     difficulty: number;
     topicId: string;
     options: CreateOptionDto[];
+    explanation?: string;
+    status?: string;
+    source?: string;
+    aiGenerated?: boolean;
+    importBatchId?: string;
 }

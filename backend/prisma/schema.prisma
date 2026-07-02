@@ -23,6 +23,7 @@ model User {
   profile        Profile?
   settings       Setting?
   subscription   Subscription?
+  usage          Usage?
   
   quizSessions   QuizSession[]
   results        Result[]
@@ -102,13 +103,31 @@ model Subscription {
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model Usage {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  quizzesGenerated Int      @default(0)
+  lastResetDate    DateTime @default(now())
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 model Category {
   id          String   @id @default(uuid())
   name        String   @unique
   slug        String   @unique
   description String?
+  icon        String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   
   topics      Topic[]
+
+  @@index([isActive, sortOrder])
 }
 
 model Topic {
@@ -117,6 +136,11 @@ model Topic {
   name        String
   slug        String   @unique
   description String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  estimatedMinutes Int @default(10)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   
   category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   questions   Question[]
@@ -124,14 +148,18 @@ model Topic {
   leaderboards Leaderboard[]
   studyPlans   StudyPlan[]
   flashcards   Flashcard[]
+  importBatches ImportBatch[]
 
   @@index([categoryId])
+  @@index([isActive, sortOrder])
+  @@unique([categoryId, name])
 }
 
 model Question {
   id          String   @id @default(uuid())
   topicId     String
   content     String
+  contentHash String
   type        String   @default("MULTIPLE_CHOICE")
   difficulty  Int      @default(1)
   aiGenerated Boolean  @default(false)
@@ -139,8 +167,14 @@ model Question {
   status      String   @default("APPROVED") // DRAFT, PENDING, APPROVED, REJECTED
   version     Int      @default(1)
   mediaUrl    String?
+  source      String   @default("OFFLINE")
+  importBatchId String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   
   topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
   options     Option[]
   bookmarks   Bookmark[]
   wrongAnswers WrongAnswer[]
@@ -149,6 +183,10 @@ model Question {
   tags        Tag[]
 
   @@index([topicId])
+  @@index([status, difficulty])
+  @@index([contentHash])
+  @@index([importBatchId])
+  @@unique([topicId, contentHash])
 }
 
 model Tag {
@@ -162,6 +200,9 @@ model Option {
   questionId  String
   content     String
   isCorrect   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   
   question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
   wrongAnswers WrongAnswer[]
@@ -174,9 +215,12 @@ model QuizSession {
   userId      String
   topicId     String
   status      String   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED, ABANDONED
+  mode        String   @default("INSTANT")
   startedAt   DateTime @default(now())
   completedAt DateTime?
   score       Int      @default(0)
+  totalQuestions Int   @default(0)
+  correctAnswers Int   @default(0)
   
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   topic       Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
@@ -184,6 +228,27 @@ model QuizSession {
 
   @@index([userId])
   @@index([topicId])
+  @@index([userId, topicId, status])
+}
+
+model ImportBatch {
+  id            String   @id @default(uuid())
+  topicId       String
+  fileName      String?
+  format        String
+  status        String   @default("COMPLETED")
+  totalRows     Int      @default(0)
+  importedRows  Int      @default(0)
+  duplicateRows Int      @default(0)
+  invalidRows   Int      @default(0)
+  validation    Json?
+  createdAt     DateTime @default(now())
+
+  topic         Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  questions     Question[]
+
+  @@index([topicId])
+  @@index([createdAt])
 }
 
 model Result {

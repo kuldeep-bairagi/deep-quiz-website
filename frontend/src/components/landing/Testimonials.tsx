@@ -1,48 +1,42 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
-const testimonials = [
-  { quote: "This platform completely changed how I study. The AI generates exactly what I need to focus on.", author: "Sarah J.", role: "Medical Student" },
-  { quote: "The adaptive difficulty keeps me in the flow state. I learned Spanish grammar in weeks instead of months.", author: "Mark T.", role: "Language Enthusiast" },
-  { quote: "As a teacher, I use this to generate quizzes for my students instantly. It saves me hours every week.", author: "Emily R.", role: "High School Teacher" }
+const TESTIMONIALS = [
+  {
+    quote: "I used to forget everything I studied. Deep Quiz's spaced repetition changed that completely. My exam scores went up 30% in two months.",
+    name: 'Priya Sharma',
+    role: 'Medical Student',
+  },
+  {
+    quote: "The AI tutor explains things better than most textbooks. I use it every day to prepare for competitive exams.",
+    name: 'Rahul Verma',
+    role: 'UPSC Aspirant',
+  },
+  {
+    quote: "Our team uses Deep Quiz for onboarding new engineers. The custom quiz generator saves us hours every week.",
+    name: 'Ananya Patel',
+    role: 'Engineering Manager',
+  },
 ];
 
 export default function Testimonials() {
   return (
-    <section className="section">
+    <section className="section" id="testimonials">
       <div className="container">
         <div className="section-header">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="section-title"
-          >
-            Loved by <span className="text-gradient">Millions</span>
-          </motion.h2>
+          <h2 className="section-title">Trusted by learners</h2>
+          <p className="section-subtitle">See what students and professionals are saying.</p>
         </div>
-
         <div className="grid-3">
-          {testimonials.map((test, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.2 }}
-              className="glass-card"
-            >
-              <div style={{ fontSize: '3rem', color: 'var(--primary-light)', lineHeight: 1, marginBottom: '1rem' }}>"</div>
-              <p style={{ fontSize: '1.125rem', lineHeight: 1.6, marginBottom: '2rem', fontStyle: 'italic' }}>{test.quote}</p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--surface-border)' }} />
-                <div>
-                  <h4 style={{ margin: 0, fontSize: '1rem' }}>{test.author}</h4>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{test.role}</span>
-                </div>
+          {TESTIMONIALS.map((t) => (
+            <div key={t.name} className="card">
+              <p style={{ fontSize: 15, color: 'var(--text-secondary)', lineHeight: 1.6, fontStyle: 'italic', flex: 1 }}>
+                &ldquo;{t.quote}&rdquo;
+              </p>
+              <div style={{ borderTop: '1px solid var(--border-default)', marginTop: 'var(--space-4)', paddingTop: 'var(--space-4)' }}>
+                <p style={{ fontSize: 14, fontWeight: 600 }}>{t.name}</p>
+                <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{t.role}</p>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

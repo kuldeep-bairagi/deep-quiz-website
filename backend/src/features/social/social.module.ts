@@ -7,6 +7,6 @@ import { PrismaModule } from '../../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [SocialController],
   providers: [SocialService],
-  exports: [SocialService]
+  exports: [SocialService],
 })
 export class SocialModule {}

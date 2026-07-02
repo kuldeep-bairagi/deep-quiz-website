@@ -20,7 +20,9 @@ let CommunityService = class CommunityService {
     async createPost(authorId, content, groupId, topicId) {
         return this.prisma.post.create({
             data: { authorId, content, groupId, topicId },
-            include: { author: { select: { id: true, firstName: true, lastName: true } } }
+            include: {
+                author: { select: { id: true, firstName: true, lastName: true } },
+            },
         });
     }
     async getPosts(groupId, limit = 20) {
@@ -30,29 +32,33 @@ let CommunityService = class CommunityService {
             take: limit,
             include: {
                 author: { select: { id: true, firstName: true, lastName: true } },
-                _count: { select: { comments: true, likes: true } }
-            }
+                _count: { select: { comments: true, likes: true } },
+            },
         });
     }
     async createComment(authorId, postId, content) {
         return this.prisma.comment.create({
             data: { authorId, postId, content },
-            include: { author: { select: { id: true, firstName: true, lastName: true } } }
+            include: {
+                author: { select: { id: true, firstName: true, lastName: true } },
+            },
         });
     }
     async getComments(postId) {
         return this.prisma.comment.findMany({
             where: { postId },
             orderBy: { createdAt: 'asc' },
-            include: { author: { select: { id: true, firstName: true, lastName: true } } }
+            include: {
+                author: { select: { id: true, firstName: true, lastName: true } },
+            },
         });
     }
     async createGroup(ownerId, name, description, isPrivate = false) {
         const group = await this.prisma.group.create({
-            data: { ownerId, name, description, isPrivate }
+            data: { ownerId, name, description, isPrivate },
         });
         await this.prisma.groupMember.create({
-            data: { groupId: group.id, userId: ownerId, role: 'ADMIN' }
+            data: { groupId: group.id, userId: ownerId, role: 'ADMIN' },
         });
         return group;
     }
@@ -60,24 +66,30 @@ let CommunityService = class CommunityService {
         if (userId) {
             return this.prisma.group.findMany({
                 where: { members: { some: { userId } } },
-                include: { _count: { select: { members: true } } }
+                include: { _count: { select: { members: true } } },
             });
         }
         return this.prisma.group.findMany({
             where: { isPrivate: false },
             include: { _count: { select: { members: true } } },
-            take: 50
+            take: 50,
         });
     }
     async joinGroup(userId, groupId) {
-        const group = await this.prisma.group.findUnique({ where: { id: groupId } });
+        const group = await this.prisma.group.findUnique({
+            where: { id: groupId },
+        });
         if (!group)
             throw new common_1.NotFoundException('Group not found');
         if (group.isPrivate)
             throw new common_1.BadRequestException('Group is private');
-        return this.prisma.groupMember.create({
-            data: { groupId, userId }
-        }).catch(() => { throw new common_1.BadRequestException('Already a member'); });
+        return this.prisma.groupMember
+            .create({
+            data: { groupId, userId },
+        })
+            .catch(() => {
+            throw new common_1.BadRequestException('Already a member');
+        });
     }
 };
 exports.CommunityService = CommunityService;

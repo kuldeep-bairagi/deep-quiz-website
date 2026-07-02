@@ -15,24 +15,68 @@ export declare class AiService {
         questions: ({
             options: {
                 id: string;
+                createdAt: Date;
+                updatedAt: Date;
                 questionId: string;
+                sortOrder: number;
                 content: string;
                 isCorrect: boolean;
             }[];
         } & {
             id: string;
+            createdAt: Date;
+            updatedAt: Date;
             status: string;
             topicId: string;
             type: string;
+            isActive: boolean;
             content: string;
+            contentHash: string;
             difficulty: number;
             aiGenerated: boolean;
             explanation: string | null;
             version: number;
             mediaUrl: string | null;
+            source: string;
+            importBatchId: string | null;
         })[];
         topicId: string;
+        fallback?: undefined;
+    } | {
+        success: boolean;
+        generatedCount: number;
+        questions: ({
+            options: {
+                id: string;
+                createdAt: Date;
+                updatedAt: Date;
+                questionId: string;
+                sortOrder: number;
+                content: string;
+                isCorrect: boolean;
+            }[];
+        } & {
+            id: string;
+            createdAt: Date;
+            updatedAt: Date;
+            status: string;
+            topicId: string;
+            type: string;
+            isActive: boolean;
+            content: string;
+            contentHash: string;
+            difficulty: number;
+            aiGenerated: boolean;
+            explanation: string | null;
+            version: number;
+            mediaUrl: string | null;
+            source: string;
+            importBatchId: string | null;
+        })[];
+        topicId: string;
+        fallback: boolean;
     }>;
+    extractTextFromFile(file: Express.Multer.File): Promise<string>;
     tutorChat(userId: string, message: string, history?: any[]): Promise<{
         reply: any;
     }>;
@@ -55,4 +99,6 @@ export declare class AiService {
         front: string;
         back: string;
     }[]>;
+    private generateQuestionsFromSyllabusLocal;
+    private generateQuestionsFromTopicLocal;
 }

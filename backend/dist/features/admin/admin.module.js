@@ -14,12 +14,13 @@ const admin_service_1 = require("./application/admin.service");
 const analytics_service_1 = require("./application/analytics.service");
 const prisma_module_1 = require("../../prisma/prisma.module");
 const ai_module_1 = require("../ai/ai.module");
+const questions_module_1 = require("../questions/questions.module");
 let AdminModule = class AdminModule {
 };
 exports.AdminModule = AdminModule;
 exports.AdminModule = AdminModule = __decorate([
     (0, common_1.Module)({
-        imports: [prisma_module_1.PrismaModule, ai_module_1.AiModule],
+        imports: [prisma_module_1.PrismaModule, ai_module_1.AiModule, questions_module_1.QuestionsModule],
         controllers: [admin_controller_1.AdminController, analytics_controller_1.AnalyticsController],
         providers: [admin_service_1.AdminService, analytics_service_1.AnalyticsService],
     })

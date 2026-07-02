@@ -56,14 +56,14 @@ let AuthService = class AuthService {
     }
     async validateUser(email, pass) {
         const user = await this.usersService.findByEmail(email);
-        if (user && await bcrypt.compare(pass, user.passwordHash)) {
+        if (user && (await bcrypt.compare(pass, user.passwordHash))) {
             const { passwordHash, ...result } = user;
             return result;
         }
         return null;
     }
     async login(user) {
-        const payload = { email: user.email, sub: user.id };
+        const payload = { email: user.email, sub: user.id, role: user.role };
         return {
             access_token: this.jwtService.sign(payload),
             user: {
@@ -71,7 +71,8 @@ let AuthService = class AuthService {
                 email: user.email,
                 firstName: user.firstName,
                 lastName: user.lastName,
-            }
+                role: user.role,
+            },
         };
     }
     async register(dto) {

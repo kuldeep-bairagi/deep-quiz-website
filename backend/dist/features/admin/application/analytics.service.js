@@ -20,25 +20,27 @@ let AnalyticsService = class AnalyticsService {
     async getKPIs() {
         const revenueAgg = await this.prisma.invoice.aggregate({
             _sum: { amount: true },
-            where: { status: 'PAID' }
+            where: { status: 'PAID' },
         });
         const totalRevenue = revenueAgg._sum.amount || 0;
         const totalUsers = await this.prisma.user.count();
         const totalSessions = await this.prisma.quizSession.count();
-        const completedSessions = await this.prisma.quizSession.count({ where: { status: 'COMPLETED' } });
+        const completedSessions = await this.prisma.quizSession.count({
+            where: { status: 'COMPLETED' },
+        });
         const completionRate = totalSessions > 0 ? (completedSessions / totalSessions) * 100 : 0;
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
         const mrrAgg = await this.prisma.invoice.aggregate({
             _sum: { amount: true },
-            where: { status: 'PAID', createdAt: { gte: thirtyDaysAgo } }
+            where: { status: 'PAID', createdAt: { gte: thirtyDaysAgo } },
         });
         const mrr = mrrAgg._sum.amount || 0;
         return {
             totalRevenue,
             totalUsers,
             completionRate: Math.round(completionRate * 10) / 10,
-            mrr
+            mrr,
         };
     }
     async getCharts() {
@@ -46,11 +48,11 @@ let AnalyticsService = class AnalyticsService {
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         const recentInvoices = await this.prisma.invoice.findMany({
             where: { status: 'PAID', createdAt: { gte: sevenDaysAgo } },
-            select: { amount: true, createdAt: true }
+            select: { amount: true, createdAt: true },
         });
         const recentUsers = await this.prisma.user.findMany({
             where: { createdAt: { gte: sevenDaysAgo } },
-            select: { createdAt: true }
+            select: { createdAt: true },
         });
         const revenueMap = {};
         const growthMap = {};
@@ -61,40 +63,46 @@ let AnalyticsService = class AnalyticsService {
             revenueMap[dateStr] = 0;
             growthMap[dateStr] = 0;
         }
-        recentInvoices.forEach(inv => {
+        recentInvoices.forEach((inv) => {
             const dateStr = inv.createdAt.toISOString().split('T')[0];
             if (revenueMap[dateStr] !== undefined)
                 revenueMap[dateStr] += inv.amount;
         });
-        recentUsers.forEach(u => {
+        recentUsers.forEach((u) => {
             const dateStr = u.createdAt.toISOString().split('T')[0];
             if (growthMap[dateStr] !== undefined)
                 growthMap[dateStr] += 1;
         });
-        const revenueData = Object.keys(revenueMap).map(date => ({
+        const revenueData = Object.keys(revenueMap).map((date) => ({
             date,
-            revenue: revenueMap[date]
+            revenue: revenueMap[date],
         }));
-        const growthData = Object.keys(growthMap).map(date => ({
+        const growthData = Object.keys(growthMap).map((date) => ({
             date,
-            users: growthMap[date]
+            users: growthMap[date],
         }));
         const funnelStarted = await this.prisma.quizSession.count();
-        const funnelCompleted = await this.prisma.quizSession.count({ where: { status: 'COMPLETED' } });
-        const funnelAbandoned = await this.prisma.quizSession.count({ where: { status: 'ABANDONED' } });
-        const funnelData = funnelStarted > 0 ? [
-            { name: 'Started', value: funnelStarted },
-            { name: 'Completed', value: funnelCompleted },
-            { name: 'Abandoned', value: funnelAbandoned }
-        ] : [
-            { name: 'Started', value: 1250 },
-            { name: 'Completed', value: 890 },
-            { name: 'Abandoned', value: 360 }
-        ];
+        const funnelCompleted = await this.prisma.quizSession.count({
+            where: { status: 'COMPLETED' },
+        });
+        const funnelAbandoned = await this.prisma.quizSession.count({
+            where: { status: 'ABANDONED' },
+        });
+        const funnelData = funnelStarted > 0
+            ? [
+                { name: 'Started', value: funnelStarted },
+                { name: 'Completed', value: funnelCompleted },
+                { name: 'Abandoned', value: funnelAbandoned },
+            ]
+            : [
+                { name: 'Started', value: 1250 },
+                { name: 'Completed', value: 890 },
+                { name: 'Abandoned', value: 360 },
+            ];
         return {
             revenueData,
             growthData,
-            funnelData
+            funnelData,
         };
     }
 };

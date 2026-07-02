@@ -1,14 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { reviewAPI } from '@/lib/api';
-import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 
 export default function ReviewMistakesPage() {
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const [mistakes, setMistakes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -36,15 +34,14 @@ export default function ReviewMistakesPage() {
   }, [isAuthenticated]);
 
   if (authLoading || isLoading) {
-    return <div className="min-h-screen bg-[var(--bg-primary)] flex items-center justify-center text-white"><Navbar/>Loading...</div>;
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading...</div>;
   }
 
   if (mistakes.length === 0) {
     return (
-      <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col items-center justify-center text-white pt-24 px-6">
-        <Navbar />
-        <h2 className="text-4xl font-black mb-4">No Mistakes! 🎉</h2>
-        <p className="text-[var(--text-secondary)]">You haven't made any mistakes yet. Keep taking quizzes!</p>
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-6)' }}>
+        <h2 style={{ fontSize: 36, fontWeight: 900, marginBottom: 'var(--space-4)' }}>No Mistakes! 🎉</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>You haven't made any mistakes yet. Keep taking quizzes!</p>
       </div>
     );
   }
@@ -54,82 +51,69 @@ export default function ReviewMistakesPage() {
   const correctOption = question.options.find((o: any) => o.isCorrect);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-white pt-24 px-6 flex flex-col">
-      <Navbar />
-      <div className="max-w-3xl mx-auto w-full flex-1 flex flex-col justify-center pb-12">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">Review Mistakes</h1>
-          <p className="text-[var(--text-secondary)]">Flashcard {currentIndex + 1} of {mistakes.length}</p>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="container" style={{ padding: 'var(--space-12) var(--space-6)', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: 800 }}>
+        
+        <div style={{ textAlign: 'center', marginBottom: 'var(--space-8)' }}>
+          <h1 style={{ fontSize: 32, fontWeight: 800, marginBottom: 'var(--space-2)' }}>Review Mistakes</h1>
+          <p style={{ color: 'var(--text-secondary)' }}>Flashcard {currentIndex + 1} of {mistakes.length}</p>
         </div>
 
-        <motion.div 
-          className="glass-panel p-8 md:p-12 rounded-3xl relative min-h-[400px] flex flex-col"
-          layout
-        >
-          <div className="mb-8">
-            <span className="px-3 py-1 bg-white/10 rounded-full text-xs font-bold uppercase tracking-wider mb-4 inline-block">
+        <div className="card" style={{ padding: 'var(--space-12)', minHeight: 400, display: 'flex', flexDirection: 'column' }}>
+          
+          <div style={{ marginBottom: 'var(--space-8)' }}>
+            <span className="badge" style={{ background: 'var(--bg-surface-3)', marginBottom: 'var(--space-4)' }}>
               {question.topic.name}
             </span>
-            <h2 className="text-2xl md:text-3xl font-medium">{question.content}</h2>
+            <h2 style={{ fontSize: 24, fontWeight: 600 }}>{question.content}</h2>
           </div>
 
-          <AnimatePresence mode="wait">
-            {!showAnswer ? (
-              <motion.div
-                key="front"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex-1 flex flex-col justify-center"
+          {!showAnswer ? (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <div style={{ padding: 'var(--space-4)', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 'var(--radius-xl)', marginBottom: 'var(--space-6)' }}>
+                <p style={{ fontSize: 14, color: '#f87171', fontWeight: 700, marginBottom: 'var(--space-1)' }}>You Answered:</p>
+                <p>{mistake.chosenOption.content}</p>
+              </div>
+              <button 
+                onClick={() => setShowAnswer(true)}
+                className="btn btn-secondary"
+                style={{ width: '100%', padding: 'var(--space-4)', marginTop: 'auto' }}
               >
-                <div className="p-4 border border-red-500/30 bg-red-500/10 rounded-xl mb-6">
-                  <p className="text-sm text-red-400 font-bold mb-1">You Answered:</p>
-                  <p>{mistake.chosenOption.content}</p>
-                </div>
-                <button 
-                  onClick={() => setShowAnswer(true)}
-                  className="w-full py-4 mt-auto rounded-xl font-bold bg-white/10 hover:bg-white/20 transition-colors"
-                >
-                  Reveal Correct Answer
-                </button>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="back"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex-1 flex flex-col"
-              >
-                <div className="p-4 border border-green-500/30 bg-green-500/10 rounded-xl mb-6">
-                  <p className="text-sm text-green-400 font-bold mb-1">Correct Answer:</p>
-                  <p className="text-xl font-medium">{correctOption?.content}</p>
-                </div>
+                Reveal Correct Answer
+              </button>
+            </div>
+          ) : (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <div style={{ padding: 'var(--space-4)', background: 'rgba(34, 197, 94, 0.1)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: 'var(--radius-xl)', marginBottom: 'var(--space-6)' }}>
+                <p style={{ fontSize: 14, color: 'var(--success)', fontWeight: 700, marginBottom: 'var(--space-1)' }}>Correct Answer:</p>
+                <p style={{ fontSize: 20, fontWeight: 600 }}>{correctOption?.content}</p>
+              </div>
 
-                <div className="mt-auto flex gap-4">
-                  <button 
-                    onClick={() => {
-                      setShowAnswer(false);
-                      setCurrentIndex((prev) => (prev > 0 ? prev - 1 : mistakes.length - 1));
-                    }}
-                    className="flex-1 py-4 rounded-xl font-bold bg-white/5 hover:bg-white/10 transition-colors"
-                  >
-                    Previous
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setShowAnswer(false);
-                      setCurrentIndex((prev) => (prev < mistakes.length - 1 ? prev + 1 : 0));
-                    }}
-                    className="flex-1 py-4 rounded-xl font-bold bg-[var(--accent-primary)] hover:opacity-90 transition-opacity"
-                  >
-                    Next Flashcard
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+              <div style={{ marginTop: 'auto', display: 'flex', gap: 'var(--space-4)' }}>
+                <button 
+                  onClick={() => {
+                    setShowAnswer(false);
+                    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : mistakes.length - 1));
+                  }}
+                  className="btn btn-secondary"
+                  style={{ flex: 1, padding: 'var(--space-4)' }}
+                >
+                  Previous
+                </button>
+                <button 
+                  onClick={() => {
+                    setShowAnswer(false);
+                    setCurrentIndex((prev) => (prev < mistakes.length - 1 ? prev + 1 : 0));
+                  }}
+                  className="btn btn-primary"
+                  style={{ flex: 1, padding: 'var(--space-4)' }}
+                >
+                  Next Flashcard
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

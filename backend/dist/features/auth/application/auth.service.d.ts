@@ -13,6 +13,7 @@ export declare class AuthService {
             email: any;
             firstName: any;
             lastName: any;
+            role: any;
         };
     }>;
     register(dto: RegisterDto): Promise<{
@@ -22,6 +23,7 @@ export declare class AuthService {
             email: any;
             firstName: any;
             lastName: any;
+            role: any;
         };
     }>;
 }

@@ -14,6 +14,7 @@ const class_validator_1 = require("class-validator");
 class GenerateQuizDto {
     topicId;
     topicName;
+    syllabusText;
     questionCount;
     difficulty;
 }
@@ -29,9 +30,14 @@ __decorate([
     __metadata("design:type", String)
 ], GenerateQuizDto.prototype, "topicName", void 0);
 __decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GenerateQuizDto.prototype, "syllabusText", void 0);
+__decorate([
     (0, class_validator_1.IsInt)(),
     (0, class_validator_1.Min)(1),
-    (0, class_validator_1.Max)(20),
+    (0, class_validator_1.Max)(100),
     __metadata("design:type", Number)
 ], GenerateQuizDto.prototype, "questionCount", void 0);
 __decorate([

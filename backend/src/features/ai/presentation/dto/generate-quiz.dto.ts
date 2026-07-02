@@ -1,4 +1,12 @@
-import { IsInt, IsNotEmpty, IsString, IsUUID, Max, Min, IsOptional } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+  IsOptional,
+} from 'class-validator';
 
 export class GenerateQuizDto {
   @IsOptional()
@@ -9,9 +17,13 @@ export class GenerateQuizDto {
   @IsNotEmpty()
   topicName: string;
 
+  @IsOptional()
+  @IsString()
+  syllabusText?: string;
+
   @IsInt()
   @Min(1)
-  @Max(20)
+  @Max(100)
   questionCount: number;
 
   @IsInt()

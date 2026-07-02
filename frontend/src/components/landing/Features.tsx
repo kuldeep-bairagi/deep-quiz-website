@@ -1,82 +1,31 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { Brain, Zap, Target, Trophy, ChartBar, Users } from 'lucide-react';
+import { Brain, BarChart3, Target, Clock, Trophy, Sparkles } from 'lucide-react';
 
-const features = [
-  {
-    icon: <Brain size={24} className="text-primary" />,
-    title: 'AI Generation',
-    description: 'Instantly generate high-quality questions on literally any topic using advanced AI.'
-  },
-  {
-    icon: <Target size={24} className="text-secondary" />,
-    title: 'Adaptive Difficulty',
-    description: 'The engine adapts to your skill level, ensuring you are always challenged.'
-  },
-  {
-    icon: <ChartBar size={24} className="text-accent" />,
-    title: 'Deep Analytics',
-    description: 'Track your learning velocity, weak points, and mastery over time.'
-  },
-  {
-    icon: <Zap size={24} className="text-primary" />,
-    title: 'Microlearning',
-    description: 'Bite-sized quizzes designed for maximum retention in minimum time.'
-  },
-  {
-    icon: <Trophy size={24} className="text-secondary" />,
-    title: 'Achievements',
-    description: 'Earn badges and climb the global leaderboard as you master new subjects.'
-  },
-  {
-    icon: <Users size={24} className="text-accent" />,
-    title: 'Multiplayer',
-    description: 'Challenge your friends in real-time quiz battles.'
-  }
+const FEATURES = [
+  { icon: Brain, title: 'AI-Generated Quizzes', description: 'Questions created by AI that adapt to your knowledge level and learning goals.' },
+  { icon: BarChart3, title: 'Progress Analytics', description: 'Detailed insights into your strengths, weaknesses, and improvement over time.' },
+  { icon: Target, title: 'Adaptive Difficulty', description: 'Questions get harder as you improve. Always learning at the right level.' },
+  { icon: Clock, title: 'Spaced Repetition', description: 'Review mistakes at optimal intervals so knowledge sticks long-term.' },
+  { icon: Trophy, title: 'Leaderboards', description: 'Compete with learners worldwide. Earn XP and climb the ranks.' },
+  { icon: Sparkles, title: 'AI Tutor', description: 'Get explanations, study plans, and personalized guidance from an AI assistant.' },
 ];
 
 export default function Features() {
   return (
-    <section id="features" className="section" style={{ background: 'linear-gradient(to bottom, transparent, rgba(15, 23, 42, 0.3))' }}>
+    <section className="section" id="features">
       <div className="container">
         <div className="section-header">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="section-title"
-          >
-            Supercharge Your <span className="text-gradient-secondary">Learning</span>
-          </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="section-subtitle"
-          >
-            Our platform utilizes cutting-edge AI and cognitive science to make learning faster, easier, and much more engaging.
-          </motion.p>
+          <h2 className="section-title">Built for effective learning</h2>
+          <p className="section-subtitle">Every feature is designed to help you retain knowledge, not just consume it.</p>
         </div>
-
         <div className="grid-3">
-          {features.map((feature, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              className="glass-card"
-              style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-            >
-              <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(255, 255, 255, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--surface-border)' }}>
-                {feature.icon}
-              </div>
-              <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>{feature.title}</h3>
-              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>{feature.description}</p>
-            </motion.div>
+          {FEATURES.map((f) => (
+            <div key={f.title} className="card">
+              <f.icon size={20} style={{ color: 'var(--accent)', marginBottom: 'var(--space-3)' }} />
+              <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 'var(--space-2)' }}>{f.title}</h3>
+              <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{f.description}</p>
+            </div>
           ))}
         </div>
       </div>

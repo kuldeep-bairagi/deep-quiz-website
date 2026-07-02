@@ -21,11 +21,17 @@ let UsersController = class UsersController {
     constructor(usersService) {
         this.usersService = usersService;
     }
-    getProfile() {
-        return { message: 'Not implemented yet' };
+    getProfile(req) {
+        return this.usersService.findOne(req.user.id);
     }
     findOne(id) {
         return this.usersService.findOne(id);
+    }
+    update(id, req, updateDto) {
+        if (req.user.id !== id && req.user.role !== 'ADMIN') {
+            throw new common_1.ForbiddenException('Cannot update another user');
+        }
+        return this.usersService.update(id, updateDto);
     }
     getAnalytics(id, req) {
         if (req.user.id !== id && req.user.role !== 'ADMIN') {
@@ -33,7 +39,10 @@ let UsersController = class UsersController {
         }
         return this.usersService.getAnalytics(id);
     }
-    getAdvancedDashboard(id) {
+    getAdvancedDashboard(id, req) {
+        if (req.user.id !== id && req.user.role !== 'ADMIN') {
+            throw new common_1.ForbiddenException('Cannot access another user dashboard');
+        }
         return this.usersService.getAdvancedDashboard(id);
     }
     toggleBookmark(id, questionId) {
@@ -42,9 +51,11 @@ let UsersController = class UsersController {
 };
 exports.UsersController = UsersController;
 __decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Get)('me'),
+    __param(0, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", []),
+    __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "getProfile", null);
 __decorate([
@@ -54,6 +65,17 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "findOne", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    (0, common_1.Post)(':id'),
+    (0, common_1.Patch)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Req)()),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", void 0)
+], UsersController.prototype, "update", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Get)(':id/analytics'),
@@ -67,8 +89,9 @@ __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Get)(':id/dashboard'),
     __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], UsersController.prototype, "getAdvancedDashboard", null);
 __decorate([

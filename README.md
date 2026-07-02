@@ -43,10 +43,22 @@ This repository contains the source code for a massive, scalable, and highly int
    - **Visualizations**: Interactive Recharts for Quiz Funnels, Growth curves, and Activity Heatmaps.
    - **Content Management**: Bulk AI generation, CSV imports, and approval workflows.
 
-## Getting Started
+## Getting Started (Local Development)
 
 1. Clone the repository.
-2. Set up a local PostgreSQL instance on `localhost:5432`.
-3. Fill out the `.env` files in both `/frontend` and `/backend` with your Stripe/Razorpay/Gemini keys.
-4. Run `npx prisma db push` in the backend.
-5. Run `npm run dev` in both directories!
+2. Copy `.env.example` to `.env` in the root, and configure it.
+3. Start the entire stack in development mode:
+   ```bash
+   docker-compose -f docker-compose.yml up -d
+   ```
+   *(Note: The default docker-compose runs production builds via Nginx on port 80. For hot-reloading development, use `npm run dev` in both directories locally with a standalone Postgres instance).*
+4. The application will be available at `http://localhost`.
+
+## Production & CI/CD
+This repository is fully configured for production:
+- **Dockerized**: Multi-stage, non-root Dockerfiles for both frontend and backend.
+- **Nginx Proxy**: Built-in Nginx reverse proxy routing API and Frontend traffic cleanly on port 80/443.
+- **CI/CD**: GitHub Actions workflows (`.github/workflows/main.yml`) automatically Lint, Typecheck, Test, and Build the Docker stack on every push to `main`.
+- **Security**: NestJS Throttler (Rate Limiting), Helmet (Headers), and strict CORS are enabled.
+
+Please see `PRODUCTION.md` for detailed instructions on scaling, monitoring, and secrets management.

@@ -1,0 +1,5 @@
+content,difficulty,options.0.content,options.0.isCorrect,options.1.content,options.1.isCorrect,options.2.content,options.2.isCorrect,options.3.content,options.3.isCorrect,explanation
+"What is the capital of France?",1,"Paris",true,"London",false,"Berlin",false,"Madrid",false,"Paris is the capital of France."
+"What is 2 + 2?",1,"3",false,"4",true,"5",false,"6",false,"2 + 2 = 4"
+"What is the capital of France?",1,"Paris",true,"London",false,"Berlin",false,"Madrid",false,"Duplicate!"
+"Invalid question no options",1,,,,,,,,,

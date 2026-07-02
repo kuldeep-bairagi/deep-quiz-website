@@ -1,95 +1,89 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useState } from 'react';
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 
-const plans = [
+const PLANS = [
   {
-    name: 'Basic',
-    price: { monthly: 0, annual: 0 },
-    features: ['10 AI Quizzes per month', 'Basic Statistics', 'Community Forums'],
-    cta: 'Get Started'
+    name: 'Free',
+    price: '₹0',
+    interval: 'forever',
+    features: ['20 quizzes per day', 'General categories', 'Global leaderboard', 'Basic statistics', 'Community access'],
+    cta: 'Get started',
+    href: '/register',
+    primary: false,
   },
   {
     name: 'Pro',
-    price: { monthly: 12, annual: 99 },
-    features: ['Unlimited AI Quizzes', 'Advanced Analytics', 'Custom Topics', 'Priority Support'],
+    price: '₹49',
+    interval: 'month',
+    popular: true,
+    features: ['Unlimited quizzes', 'AI-generated questions', 'AI study plans', 'Advanced analytics', 'Priority support', 'No ads', 'Unlimited leaderboard'],
     cta: 'Upgrade to Pro',
-    popular: true
+    href: '/pricing',
+    primary: true,
   },
   {
-    name: 'Teams',
-    price: { monthly: 49, annual: 490 },
-    features: ['Everything in Pro', 'Team Leaderboards', 'Admin Dashboard', 'SSO Integration'],
-    cta: 'Contact Sales'
-  }
+    name: 'Ultra',
+    price: '₹99',
+    interval: 'month',
+    features: ['Everything in Pro', 'Unlimited AI tutor', 'Voice AI tutor', 'Custom quiz generator', 'Premium themes', 'Early access features', 'Fastest AI responses', 'Dedicated support'],
+    cta: 'Go Ultra',
+    href: '/pricing',
+    primary: false,
+  },
 ];
 
 export default function Pricing() {
-  const [annual, setAnnual] = useState(false);
-
   return (
     <section className="section" id="pricing">
       <div className="container">
         <div className="section-header">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="section-title"
-          >
-            Simple, Transparent <span className="text-gradient">Pricing</span>
-          </motion.h2>
-          
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '2rem' }}>
-            <span style={{ color: !annual ? 'var(--foreground)' : 'var(--text-muted)' }}>Monthly</span>
-            <button 
-              onClick={() => setAnnual(!annual)}
-              style={{ width: '60px', height: '32px', borderRadius: '16px', background: 'var(--surface-border)', position: 'relative', border: 'none', cursor: 'pointer' }}
-            >
-              <motion.div 
-                animate={{ x: annual ? 28 : 4 }}
-                style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--primary)', position: 'absolute', top: '4px' }}
-              />
-            </button>
-            <span style={{ color: annual ? 'var(--foreground)' : 'var(--text-muted)' }}>Annually <span style={{ color: 'var(--secondary)', fontSize: '0.875rem' }}>(Save 20%)</span></span>
-          </div>
+          <h2 className="section-title">Simple, transparent pricing</h2>
+          <p className="section-subtitle">Start free. Upgrade when you need more.</p>
         </div>
-
-        <div className="grid-3">
-          {plans.map((plan, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              className="glass-card"
-              style={{ border: plan.popular ? '2px solid var(--primary)' : undefined, transform: plan.popular ? 'scale(1.05)' : 'none', zIndex: plan.popular ? 10 : 1 }}
+        <div className="grid-3" style={{ maxWidth: 1080, margin: '0 auto' }}>
+          {PLANS.map((plan) => (
+            <div
+              key={plan.name}
+              className="card"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                borderColor: plan.popular ? 'var(--accent)' : undefined,
+                position: 'relative',
+              }}
             >
               {plan.popular && (
-                <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', background: 'var(--primary)', padding: '0.25rem 1rem', borderBottomLeftRadius: '8px', borderBottomRightRadius: '8px', fontSize: '0.875rem', fontWeight: 600 }}>
-                  Most Popular
-                </div>
+                <span className="badge" style={{ position: 'absolute', top: 'var(--space-4)', right: 'var(--space-4)' }}>
+                  Most popular
+                </span>
               )}
-              <h3 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', marginTop: plan.popular ? '1.5rem' : 0 }}>{plan.name}</h3>
-              <div style={{ fontSize: '3rem', fontWeight: 700, margin: '1.5rem 0' }}>
-                ${annual ? plan.price.annual : plan.price.monthly}
-                <span style={{ fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 400 }}>/{annual ? 'yr' : 'mo'}</span>
+
+              <h3 style={{ fontSize: 20, fontWeight: 600, marginBottom: 'var(--space-2)' }}>{plan.name}</h3>
+
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-1)', marginBottom: 'var(--space-6)' }}>
+                <span style={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>{plan.price}</span>
+                <span style={{ fontSize: 14, color: 'var(--text-tertiary)' }}>/ {plan.interval}</span>
               </div>
-              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 2rem 0', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {plan.features.map((feature, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <Check size={20} style={{ color: 'var(--primary)' }} />
-                    {feature}
+
+              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', flex: 1 }}>
+                {plan.features.map((f) => (
+                  <li key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+                    <Check size={16} style={{ color: plan.popular ? 'var(--accent)' : 'var(--text-tertiary)', marginTop: 2, flexShrink: 0 }} />
+                    <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{f}</span>
                   </li>
                 ))}
               </ul>
-              <button className={`btn ${plan.popular ? 'btn-primary' : 'btn-secondary'}`} style={{ width: '100%' }}>
+
+              <Link
+                href={plan.href}
+                className={`btn ${plan.primary ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ width: '100%', marginTop: 'var(--space-6)' }}
+              >
                 {plan.cta}
-              </button>
-            </motion.div>
+              </Link>
+            </div>
           ))}
         </div>
       </div>

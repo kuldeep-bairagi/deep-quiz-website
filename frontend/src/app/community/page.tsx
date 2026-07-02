@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Navbar from '@/components/layout/Navbar';
 import { communityAPI } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { motion } from 'framer-motion';
+import { useToast } from '@/context/ToastContext';
+import { Globe, Users, Swords, ThumbsUp, MessageSquare, Share2 } from 'lucide-react';
 
 export default function CommunityPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<'FEED' | 'GROUPS'>('FEED');
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<'FEED' | 'GROUPS' | 'CHALLENGES'>('FEED');
   
   const [posts, setPosts] = useState<any[]>([]);
   const [groups, setGroups] = useState<any[]>([]);
@@ -22,7 +23,7 @@ export default function CommunityPage() {
     }
   }, [activeTab, isAuthenticated, authLoading]);
 
-  const loadData = async () => {
+  async function loadData() {
     try {
       if (activeTab === 'FEED') {
         const res = await communityAPI.getPosts();
@@ -34,16 +35,17 @@ export default function CommunityPage() {
     } catch (err) {
       console.error(err);
     }
-  };
+  }
 
   const handleCreatePost = async () => {
     if (!newPost.trim()) return;
     try {
       await communityAPI.createPost({ content: newPost });
       setNewPost('');
+      toast('Post created successfully', 'success');
       loadData();
-    } catch (err) {
-      alert('Failed to post');
+    } catch (err: any) {
+      toast(err.message || 'Failed to post', 'error');
     }
   };
 
@@ -53,157 +55,228 @@ export default function CommunityPage() {
       await communityAPI.createGroup({ name: newGroupName, description: newGroupDesc });
       setNewGroupName('');
       setNewGroupDesc('');
+      toast('Group created!', 'success');
       loadData();
-    } catch (err) {
-      alert('Failed to create group');
+    } catch (err: any) {
+      toast(err.message || 'Failed to create group', 'error');
     }
   };
 
   const handleJoinGroup = async (id: string) => {
     try {
       await communityAPI.joinGroup(id);
-      alert('Joined group!');
+      toast('Joined group!', 'success');
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to join group');
+      toast(err.message || 'Failed to join group', 'error');
     }
   };
 
   if (authLoading) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-white font-sans flex flex-col">
-      <Navbar />
-      
-      <main className="flex-1 max-w-5xl mx-auto w-full px-6 pt-24 pb-12 flex flex-col md:flex-row gap-8">
+    <div className="dashboard-layout">
+      <div className="dashboard-container">
         
         {/* Left Sidebar */}
-        <div className="w-full md:w-64 shrink-0 space-y-4">
-          <h1 className="text-3xl font-black tracking-tight mb-6">Community</h1>
-          
-          <button 
-            onClick={() => setActiveTab('FEED')}
-            className={`w-full text-left px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'FEED' ? 'bg-blue-600' : 'bg-white/5 hover:bg-white/10'}`}
-          >
-            🌐 Global Feed
-          </button>
-          <button 
-            onClick={() => setActiveTab('GROUPS')}
-            className={`w-full text-left px-4 py-3 rounded-xl font-bold transition-colors ${activeTab === 'GROUPS' ? 'bg-purple-600' : 'bg-white/5 hover:bg-white/10'}`}
-          >
-            👥 Learning Groups
-          </button>
-        </div>
+        <aside className="sidebar">
+          <div className="card" style={{ padding: 'var(--space-6)' }}>
+            <div style={{ marginBottom: 'var(--space-6)' }}>
+              <h1 style={{ fontSize: 24, fontWeight: 700 }}>Community</h1>
+            </div>
+            
+            <div className="sidebar-nav">
+              <button 
+                onClick={() => setActiveTab('FEED')}
+                className={`sidebar-link ${activeTab === 'FEED' ? 'sidebar-link-active' : ''}`}
+              >
+                <Globe size={18} /> Global Feed
+              </button>
+              <button 
+                onClick={() => setActiveTab('GROUPS')}
+                className={`sidebar-link ${activeTab === 'GROUPS' ? 'sidebar-link-active' : ''}`}
+              >
+                <Users size={18} /> Learning Groups
+              </button>
+              <button 
+                onClick={() => setActiveTab('CHALLENGES')}
+                className={`sidebar-link ${activeTab === 'CHALLENGES' ? 'sidebar-link-active' : ''}`}
+              >
+                <Swords size={18} /> Challenges
+              </button>
+            </div>
+          </div>
+        </aside>
 
         {/* Right Content */}
-        <div className="flex-1 bg-black/20 border border-white/10 rounded-3xl p-6 md:p-8 flex flex-col">
-          
-          {activeTab === 'FEED' && (
-            <>
-              {/* Create Post */}
-              <div className="mb-8 bg-white/5 p-4 rounded-2xl border border-white/10 flex gap-4">
-                <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center font-black shrink-0">
-                  {user?.firstName?.[0] || '?'}
+        <main className="dashboard-main">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', minHeight: 'calc(100vh - var(--nav-height) - var(--space-12))' }}>
+            
+            {activeTab === 'FEED' && (
+              <>
+                {/* Create Post */}
+                <div className="card" style={{ display: 'flex', gap: 'var(--space-4)' }}>
+                  <div style={{ 
+                    width: 40, height: 40, borderRadius: 'var(--radius-full)', 
+                    background: 'var(--accent)', display: 'flex', alignItems: 'center', 
+                    justifyContent: 'center', fontWeight: 600, flexShrink: 0, color: '#fff' 
+                  }}>
+                    {user?.firstName?.[0]?.toUpperCase() || '?'}
+                  </div>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 'var(--space-3)' }}>
+                    <textarea 
+                      value={newPost}
+                      onChange={e => setNewPost(e.target.value)}
+                      placeholder="Share a tip or ask a question..."
+                      className="input-field"
+                      style={{ 
+                        width: '100%', resize: 'none', height: 80, 
+                        background: 'var(--bg-surface-2)', border: '1px solid var(--border-default)',
+                        marginBottom: 0
+                      }}
+                    />
+                    <button 
+                      onClick={handleCreatePost}
+                      className="btn btn-primary"
+                      style={{ padding: 'var(--space-2) var(--space-6)', fontSize: 14 }}
+                      disabled={!newPost.trim()}
+                    >
+                      Post
+                    </button>
+                  </div>
                 </div>
-                <div className="flex-1 flex flex-col items-end gap-2">
-                  <textarea 
-                    value={newPost}
-                    onChange={e => setNewPost(e.target.value)}
-                    placeholder="Share a tip or ask a question..."
-                    className="w-full bg-transparent border-none resize-none focus:outline-none text-sm placeholder:text-white/30 h-16"
-                  />
-                  <button 
-                    onClick={handleCreatePost}
-                    className="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-full font-bold text-sm transition-colors"
-                  >
-                    Post
-                  </button>
-                </div>
-              </div>
 
-              {/* Feed */}
-              <div className="space-y-4">
-                {posts.map(post => (
-                  <motion.div key={post.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white/5 border border-white/10 p-6 rounded-2xl">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center font-black text-sm">
-                        {post.author.firstName[0]}
+                {/* Feed */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                  {posts.map(post => (
+                    <div key={post.id} className="card">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+                        <div style={{ 
+                          width: 40, height: 40, borderRadius: 'var(--radius-full)', 
+                          background: 'var(--bg-surface-3)', display: 'flex', alignItems: 'center', 
+                          justifyContent: 'center', fontWeight: 600, fontSize: 14, color: 'var(--text-primary)'
+                        }}>
+                          {post.author.firstName[0]?.toUpperCase()}
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 15 }}>{post.author.firstName} {post.author.lastName}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{new Date(post.createdAt).toLocaleString()}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-bold">{post.author.firstName} {post.author.lastName}</div>
-                        <div className="text-xs text-white/50">{new Date(post.createdAt).toLocaleString()}</div>
+                      <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginBottom: 'var(--space-5)', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                        {post.content}
+                      </p>
+                      <div style={{ 
+                        display: 'flex', alignItems: 'center', gap: 'var(--space-6)', 
+                        fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)',
+                        borderTop: '1px solid var(--border-default)', paddingTop: 'var(--space-3)'
+                      }}>
+                        <button style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <ThumbsUp size={16} /> {post._count.likes} Likes
+                        </button>
+                        <button style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <MessageSquare size={16} /> {post._count.comments} Comments
+                        </button>
+                        <button style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginLeft: 'auto' }}>
+                          <Share2 size={16} /> Share
+                        </button>
                       </div>
                     </div>
-                    <p className="text-sm text-white/90 mb-4 whitespace-pre-wrap">{post.content}</p>
-                    <div className="flex items-center gap-4 text-xs font-bold text-white/50">
-                      <button className="hover:text-blue-400 flex items-center gap-1">
-                        👍 {post._count.likes} Likes
-                      </button>
-                      <button className="hover:text-blue-400 flex items-center gap-1">
-                        💬 {post._count.comments} Comments
-                      </button>
-                      <button className="hover:text-blue-400 ml-auto flex items-center gap-1">
-                        🔗 Share
-                      </button>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </>
-          )}
+                  ))}
+                </div>
+              </>
+            )}
 
-          {activeTab === 'GROUPS' && (
-            <>
-              {/* Create Group */}
-              <div className="mb-8 bg-white/5 p-6 rounded-2xl border border-white/10">
-                <h3 className="font-bold mb-4">Start a Learning Group</h3>
-                <div className="flex flex-col md:flex-row gap-4">
-                  <input 
-                    type="text" 
-                    value={newGroupName}
-                    onChange={e => setNewGroupName(e.target.value)}
-                    placeholder="Group Name"
-                    className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none"
-                  />
-                  <input 
-                    type="text" 
-                    value={newGroupDesc}
-                    onChange={e => setNewGroupDesc(e.target.value)}
-                    placeholder="Topic/Description"
-                    className="flex-1 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none"
-                  />
-                  <button 
-                    onClick={handleCreateGroup}
-                    className="px-6 py-3 bg-purple-600 hover:bg-purple-500 rounded-xl font-bold text-sm transition-colors"
-                  >
-                    Create
-                  </button>
+            {activeTab === 'GROUPS' && (
+              <>
+                {/* Create Group */}
+                <div className="card" style={{ marginBottom: 'var(--space-2)' }}>
+                  <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 'var(--space-4)' }}>Start a Learning Group</h3>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
+                    <div style={{ flex: 1, minWidth: 200 }}>
+                      <input 
+                        type="text" 
+                        value={newGroupName}
+                        onChange={e => setNewGroupName(e.target.value)}
+                        placeholder="Group Name"
+                        className="input-field"
+                        style={{ width: '100%', marginBottom: 0 }}
+                      />
+                    </div>
+                    <div style={{ flex: 2, minWidth: 250 }}>
+                      <input 
+                        type="text" 
+                        value={newGroupDesc}
+                        onChange={e => setNewGroupDesc(e.target.value)}
+                        placeholder="Topic/Description"
+                        className="input-field"
+                        style={{ width: '100%', marginBottom: 0 }}
+                      />
+                    </div>
+                    <button 
+                      onClick={handleCreateGroup}
+                      className="btn btn-primary"
+                      disabled={!newGroupName.trim()}
+                    >
+                      Create
+                    </button>
+                  </div>
+                </div>
+
+                {/* Group List */}
+                <div className="grid-2">
+                  {groups.map(group => (
+                    <div key={group.id} className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+                      <h3 style={{ fontWeight: 600, fontSize: 18, marginBottom: 'var(--space-2)' }}>{group.name}</h3>
+                      <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 'var(--space-6)', flex: 1, lineHeight: 1.5 }}>
+                        {group.description}
+                      </p>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', borderTop: '1px solid var(--border-default)', paddingTop: 'var(--space-4)' }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <Users size={16} /> {group._count.members} Members
+                        </span>
+                        <button 
+                          onClick={() => handleJoinGroup(group.id)}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          Join Group
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {activeTab === 'CHALLENGES' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+                <div className="card">
+                  <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 'var(--space-4)' }}>Challenge a Friend</h3>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
+                    <div style={{ flex: 1, minWidth: 150 }}>
+                      <input type="text" placeholder="Friend's User ID" className="input-field" style={{ width: '100%', marginBottom: 0 }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 150 }}>
+                      <input type="text" placeholder="Topic ID" className="input-field" style={{ width: '100%', marginBottom: 0 }} />
+                    </div>
+                    <div style={{ width: 120 }}>
+                      <input type="number" placeholder="Wager XP" className="input-field" style={{ width: '100%', marginBottom: 0 }} />
+                    </div>
+                    <button className="btn btn-primary">Send Challenge</button>
+                  </div>
+                </div>
+                
+                <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-8)' }}>
+                  <Swords size={48} style={{ color: 'var(--text-tertiary)', margin: '0 auto var(--space-4)' }} />
+                  <h3 style={{ fontSize: 20, fontWeight: 600, marginBottom: 'var(--space-2)' }}>No active challenges</h3>
+                  <p style={{ color: 'var(--text-tertiary)', fontSize: 14 }}>Send a challenge to a friend to get started.</p>
                 </div>
               </div>
+            )}
 
-              {/* Group List */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {groups.map(group => (
-                  <motion.div key={group.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white/5 border border-white/10 p-6 rounded-2xl flex flex-col">
-                    <h3 className="font-black text-xl mb-1">{group.name}</h3>
-                    <p className="text-white/50 text-sm mb-6 flex-1">{group.description}</p>
-                    <div className="flex items-center justify-between mt-auto">
-                      <span className="text-xs font-bold text-white/50">👥 {group._count.members} Members</span>
-                      <button 
-                        onClick={() => handleJoinGroup(group.id)}
-                        className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold transition-colors"
-                      >
-                        Join Group
-                      </button>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </>
-          )}
-
-        </div>
-      </main>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

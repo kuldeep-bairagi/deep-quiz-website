@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, UseInterceptors, UploadedFile, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  Query,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AdminService } from '../application/admin.service';
 import { AdminGuard } from './guards/admin.guard';
@@ -14,13 +26,29 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  @Get('billing/stats')
+  getBillingStats() {
+    return this.adminService.getBillingStats();
+  }
+
   @Get('questions')
-  getQuestions(@Query('page') page: string, @Query('limit') limit: string, @Query('status') status: string) {
-    return this.adminService.getQuestions(Number(page) || 1, Number(limit) || 50, status);
+  getQuestions(
+    @Query('page') page: string,
+    @Query('limit') limit: string,
+    @Query('status') status: string,
+  ) {
+    return this.adminService.getQuestions(
+      Number(page) || 1,
+      Number(limit) || 50,
+      status,
+    );
   }
 
   @Patch('questions/:id/status')
-  updateQuestionStatus(@Param('id') id: string, @Body('status') status: string) {
+  updateQuestionStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
     return this.adminService.updateQuestionStatus(id, status);
   }
 
@@ -31,12 +59,26 @@ export class AdminController {
 
   @Post('questions/import')
   @UseInterceptors(FileInterceptor('file'))
-  importCsv(@UploadedFile() file: Express.Multer.File, @Body('topicId') topicId: string) {
+  importCsv(
+    @UploadedFile() file: Express.Multer.File,
+    @Body('topicId') topicId: string,
+  ) {
     return this.adminService.importCsv(file, topicId);
   }
 
+  @Post('questions/import-json')
+  importJson(
+    @Body('payload') payload: unknown,
+    @Body('topicId') topicId: string,
+  ) {
+    return this.adminService.importJson(payload, topicId);
+  }
+
   @Post('questions/ai-bulk')
-  bulkGenerateAiQuestions(@Body('topicName') topicName: string, @Body('count') count: number) {
+  bulkGenerateAiQuestions(
+    @Body('topicName') topicName: string,
+    @Body('count') count: number,
+  ) {
     return this.adminService.bulkGenerateAiQuestions(topicName, count);
   }
 

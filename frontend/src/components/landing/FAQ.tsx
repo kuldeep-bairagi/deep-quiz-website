@@ -1,59 +1,90 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-const faqs = [
-  { question: "How does the AI generate quizzes?", answer: "Our platform uses state-of-the-art Large Language Models fine-tuned on educational datasets. When you enter a topic, it synthesizes the core concepts and generates accurate, multiple-choice questions with detailed explanations." },
-  { question: "Can I create quizzes for my students?", answer: "Absolutely! The Pro and Teams plans allow you to generate custom quizzes and share private links with your students to track their progress." },
-  { question: "Is my data secure?", answer: "Yes. We use industry-standard encryption and follow strict privacy policies. Your personal data is never sold to third parties." },
-  { question: "Can I cancel my subscription?", answer: "Yes, you can cancel your subscription at any time from your account settings. You will retain access until the end of your billing period." }
+const FAQS = [
+  {
+    q: 'Is Deep Quiz really free?',
+    a: 'Yes. The free plan includes 20 quizzes per day across all general categories. No credit card required.',
+  },
+  {
+    q: 'How does the AI generate questions?',
+    a: 'Our AI analyzes subject material and creates questions at appropriate difficulty levels. Questions are reviewed for accuracy and relevance.',
+  },
+  {
+    q: 'Can I use Deep Quiz for exam preparation?',
+    a: 'Absolutely. Many students use Deep Quiz for competitive exams, university courses, and professional certifications. The adaptive difficulty ensures you are always challenged.',
+  },
+  {
+    q: 'What payment methods do you accept?',
+    a: 'We accept credit/debit cards via Stripe and UPI/NetBanking via Razorpay. All payments are processed securely.',
+  },
+  {
+    q: 'Can I cancel my subscription anytime?',
+    a: 'Yes. You can cancel anytime from your dashboard. Your access continues until the end of the billing period.',
+  },
 ];
 
 export default function FAQ() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
 
   return (
-    <section className="section">
-      <div className="container" style={{ maxWidth: '800px' }}>
+    <section className="section" id="faq">
+      <div className="container">
         <div className="section-header">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="section-title"
-          >
-            Frequently Asked <span className="text-gradient">Questions</span>
-          </motion.h2>
+          <h2 className="section-title">Frequently asked questions</h2>
+          <p className="section-subtitle">Everything you need to know about Deep Quiz.</p>
         </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {faqs.map((faq, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              className="glass-panel"
-              style={{ padding: '1.5rem', cursor: 'pointer' }}
-              onClick={() => setOpenIndex(openIndex === idx ? null : idx)}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '1.125rem', margin: 0 }}>{faq.question}</h3>
-                <motion.div animate={{ rotate: openIndex === idx ? 180 : 0 }}>
-                  <ChevronDown size={20} className="text-muted" />
-                </motion.div>
-              </div>
-              <motion.div 
-                initial={false}
-                animate={{ height: openIndex === idx ? 'auto' : 0, opacity: openIndex === idx ? 1 : 0, marginTop: openIndex === idx ? '1rem' : 0 }}
-                style={{ overflow: 'hidden' }}
+        <div style={{ maxWidth: 720, margin: '0 auto' }}>
+          {FAQS.map((faq, i) => (
+            <div key={i} style={{ borderBottom: '1px solid var(--border-default)' }}>
+              <button
+                onClick={() => setOpen(open === i ? null : i)}
+                aria-expanded={open === i}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-5) 0',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--text-primary)',
+                  fontSize: 16,
+                  fontWeight: 500,
+                  textAlign: 'left',
+                }}
               >
-                <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>{faq.answer}</p>
-              </motion.div>
-            </motion.div>
+                {faq.q}
+                <ChevronDown
+                  size={18}
+                  style={{
+                    color: 'var(--text-tertiary)',
+                    flexShrink: 0,
+                    transition: 'transform 200ms ease',
+                    transform: open === i ? 'rotate(180deg)' : 'rotate(0)',
+                  }}
+                />
+              </button>
+              <div style={{
+                display: 'grid',
+                gridTemplateRows: open === i ? '1fr' : '0fr',
+                transition: 'grid-template-rows 200ms ease',
+              }}>
+                <div style={{ overflow: 'hidden' }}>
+                  <p style={{
+                    fontSize: 14,
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.6,
+                    paddingBottom: 'var(--space-5)',
+                  }}>
+                    {faq.a}
+                  </p>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       </div>

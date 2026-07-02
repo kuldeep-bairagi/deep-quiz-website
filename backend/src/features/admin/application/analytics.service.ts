@@ -9,7 +9,7 @@ export class AnalyticsService {
     // 1. Total Revenue (Sum of PAID invoices)
     const revenueAgg = await this.prisma.invoice.aggregate({
       _sum: { amount: true },
-      where: { status: 'PAID' }
+      where: { status: 'PAID' },
     });
     const totalRevenue = revenueAgg._sum.amount || 0;
 
@@ -19,8 +19,11 @@ export class AnalyticsService {
 
     // 3. Quiz Completion Rate
     const totalSessions = await this.prisma.quizSession.count();
-    const completedSessions = await this.prisma.quizSession.count({ where: { status: 'COMPLETED' } });
-    const completionRate = totalSessions > 0 ? (completedSessions / totalSessions) * 100 : 0;
+    const completedSessions = await this.prisma.quizSession.count({
+      where: { status: 'COMPLETED' },
+    });
+    const completionRate =
+      totalSessions > 0 ? (completedSessions / totalSessions) * 100 : 0;
 
     // 4. MRR (Monthly Recurring Revenue)
     // For MVP, sum of invoices in the last 30 days
@@ -28,7 +31,7 @@ export class AnalyticsService {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const mrrAgg = await this.prisma.invoice.aggregate({
       _sum: { amount: true },
-      where: { status: 'PAID', createdAt: { gte: thirtyDaysAgo } }
+      where: { status: 'PAID', createdAt: { gte: thirtyDaysAgo } },
     });
     const mrr = mrrAgg._sum.amount || 0;
 
@@ -36,7 +39,7 @@ export class AnalyticsService {
       totalRevenue,
       totalUsers,
       completionRate: Math.round(completionRate * 10) / 10,
-      mrr
+      mrr,
     };
   }
 
@@ -49,12 +52,12 @@ export class AnalyticsService {
 
     const recentInvoices = await this.prisma.invoice.findMany({
       where: { status: 'PAID', createdAt: { gte: sevenDaysAgo } },
-      select: { amount: true, createdAt: true }
+      select: { amount: true, createdAt: true },
     });
 
     const recentUsers = await this.prisma.user.findMany({
       where: { createdAt: { gte: sevenDaysAgo } },
-      select: { createdAt: true }
+      select: { createdAt: true },
     });
 
     const revenueMap: Record<string, number> = {};
@@ -69,46 +72,53 @@ export class AnalyticsService {
       growthMap[dateStr] = 0;
     }
 
-    recentInvoices.forEach(inv => {
+    recentInvoices.forEach((inv) => {
       const dateStr = inv.createdAt.toISOString().split('T')[0];
       if (revenueMap[dateStr] !== undefined) revenueMap[dateStr] += inv.amount;
     });
 
-    recentUsers.forEach(u => {
+    recentUsers.forEach((u) => {
       const dateStr = u.createdAt.toISOString().split('T')[0];
       if (growthMap[dateStr] !== undefined) growthMap[dateStr] += 1;
     });
 
-    const revenueData = Object.keys(revenueMap).map(date => ({
+    const revenueData = Object.keys(revenueMap).map((date) => ({
       date,
-      revenue: revenueMap[date]
+      revenue: revenueMap[date],
     }));
 
-    const growthData = Object.keys(growthMap).map(date => ({
+    const growthData = Object.keys(growthMap).map((date) => ({
       date,
-      users: growthMap[date]
+      users: growthMap[date],
     }));
 
     // 2. Quiz Funnel
     const funnelStarted = await this.prisma.quizSession.count();
-    const funnelCompleted = await this.prisma.quizSession.count({ where: { status: 'COMPLETED' } });
-    const funnelAbandoned = await this.prisma.quizSession.count({ where: { status: 'ABANDONED' } });
-    
+    const funnelCompleted = await this.prisma.quizSession.count({
+      where: { status: 'COMPLETED' },
+    });
+    const funnelAbandoned = await this.prisma.quizSession.count({
+      where: { status: 'ABANDONED' },
+    });
+
     // Fallback if no real data
-    const funnelData = funnelStarted > 0 ? [
-      { name: 'Started', value: funnelStarted },
-      { name: 'Completed', value: funnelCompleted },
-      { name: 'Abandoned', value: funnelAbandoned }
-    ] : [
-      { name: 'Started', value: 1250 },
-      { name: 'Completed', value: 890 },
-      { name: 'Abandoned', value: 360 }
-    ];
+    const funnelData =
+      funnelStarted > 0
+        ? [
+            { name: 'Started', value: funnelStarted },
+            { name: 'Completed', value: funnelCompleted },
+            { name: 'Abandoned', value: funnelAbandoned },
+          ]
+        : [
+            { name: 'Started', value: 1250 },
+            { name: 'Completed', value: 890 },
+            { name: 'Abandoned', value: 360 },
+          ];
 
     return {
       revenueData,
       growthData,
-      funnelData
+      funnelData,
     };
   }
 }

@@ -20,7 +20,7 @@ let RazorpayService = class RazorpayService {
         this.prisma = prisma;
         this.razorpay = new Razorpay({
             key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_mock',
-            key_secret: process.env.RAZORPAY_KEY_SECRET || 'mock_secret'
+            key_secret: process.env.RAZORPAY_KEY_SECRET || 'mock_secret',
         });
     }
     async createSubscriptionLink(userId, plan, interval, couponId) {
@@ -28,23 +28,29 @@ let RazorpayService = class RazorpayService {
         const planId = plan === 'PREMIUM' ? 'plan_premium_mock' : 'plan_pro_mock';
         try {
             if (process.env.RAZORPAY_KEY_ID === 'rzp_test_mock') {
-                return { url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/billing?success=true&mock=razorpay` };
+                return {
+                    url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/billing?success=true&mock=razorpay`,
+                };
             }
             const subscription = await this.razorpay.subscriptions.create({
                 plan_id: planId,
                 customer_notify: 1,
                 total_count: 120,
-                notes: { userId }
+                notes: { userId },
             });
             return { url: subscription.short_url };
         }
         catch (err) {
             console.error('Razorpay Error:', err);
-            return { url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/billing?success=true&mock=razorpay_error` };
+            return {
+                url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/billing?success=true&mock=razorpay_error`,
+            };
         }
     }
     async cancelSubscription(userId) {
-        const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+        const sub = await this.prisma.subscription.findUnique({
+            where: { userId },
+        });
         if (sub?.providerSubscriptionId && sub.provider === 'RAZORPAY') {
             try {
                 await this.razorpay.subscriptions.cancel(sub.providerSubscriptionId, false);
@@ -54,7 +60,7 @@ let RazorpayService = class RazorpayService {
             }
             await this.prisma.subscription.update({
                 where: { userId },
-                data: { cancelAtPeriodEnd: true }
+                data: { cancelAtPeriodEnd: true },
             });
         }
     }

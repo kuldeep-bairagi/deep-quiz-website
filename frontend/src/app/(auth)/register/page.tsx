@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { fetchApi } from '../../../lib/api';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import RedirectIfAuthenticated from '@/components/auth/RedirectIfAuthenticated';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({ firstName: '', lastName: '', email: '', password: '' });
@@ -44,37 +45,42 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
-      <div className="glass-panel" style={{ width: '100%', maxWidth: '450px' }}>
-        <h1 style={{ textAlign: 'center', marginBottom: '2rem' }}>Create Account</h1>
+    <div className="container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - var(--nav-height))', padding: 'var(--space-8) var(--space-4)' }}>
+      <RedirectIfAuthenticated />
+      <div className="card" style={{ width: '100%', maxWidth: 450, padding: 'var(--space-8)' }}>
+        <h1 style={{ textAlign: 'center', marginBottom: 'var(--space-6)', fontSize: 24, fontWeight: 600 }}>Create Account</h1>
         
-        {error && <div style={{ color: '#ef4444', marginBottom: '1rem', textAlign: 'center', background: 'rgba(239, 68, 68, 0.1)', padding: '0.5rem', borderRadius: '4px' }}>{error}</div>}
+        {error && (
+          <div style={{ color: 'var(--error)', marginBottom: 'var(--space-4)', textAlign: 'center', background: 'rgba(239, 68, 68, 0.1)', padding: 'var(--space-3)', borderRadius: 'var(--radius-sm)', fontSize: 14 }}>
+            {error}
+          </div>
+        )}
         
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
             <div className="input-group" style={{ marginBottom: 0 }}>
-              <label htmlFor="firstName">First Name</label>
+              <label htmlFor="firstName" style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)' }}>First Name</label>
               <input type="text" id="firstName" className="input-field" placeholder="John" required value={formData.firstName} onChange={handleChange} />
             </div>
             <div className="input-group" style={{ marginBottom: 0 }}>
-              <label htmlFor="lastName">Last Name</label>
+              <label htmlFor="lastName" style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)' }}>Last Name</label>
               <input type="text" id="lastName" className="input-field" placeholder="Doe" required value={formData.lastName} onChange={handleChange} />
             </div>
           </div>
           <div className="input-group">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email" style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)' }}>Email Address</label>
             <input type="email" id="email" className="input-field" placeholder="you@example.com" required value={formData.email} onChange={handleChange} />
           </div>
           <div className="input-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password" style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)' }}>Password</label>
             <input type="password" id="password" className="input-field" placeholder="••••••••" required minLength={6} value={formData.password} onChange={handleChange} />
           </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 'var(--space-2)' }} disabled={loading}>
             {loading ? 'Creating Account...' : 'Sign Up'}
           </button>
         </form>
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-          Already have an account? <Link href="/login" style={{ color: 'var(--primary)', fontWeight: 500 }}>Sign in</Link>
+        <p style={{ textAlign: 'center', marginTop: 'var(--space-6)', fontSize: 14, color: 'var(--text-secondary)' }}>
+          Already have an account? <Link href="/login" style={{ color: 'var(--accent)', fontWeight: 500, textDecoration: 'none' }}>Sign in</Link>
         </p>
       </div>
     </div>

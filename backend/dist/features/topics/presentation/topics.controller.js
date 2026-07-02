@@ -16,6 +16,8 @@ exports.TopicsController = void 0;
 const common_1 = require("@nestjs/common");
 const topics_service_1 = require("../application/topics.service");
 const create_topic_dto_1 = require("./dto/create-topic.dto");
+const jwt_auth_guard_1 = require("../../auth/presentation/guards/jwt-auth.guard");
+const admin_guard_1 = require("../../admin/presentation/guards/admin.guard");
 let TopicsController = class TopicsController {
     topicsService;
     constructor(topicsService) {
@@ -30,9 +32,16 @@ let TopicsController = class TopicsController {
     findOne(id) {
         return this.topicsService.findOne(id);
     }
+    update(id, updateTopicDto) {
+        return this.topicsService.update(id, updateTopicDto);
+    }
+    remove(id) {
+        return this.topicsService.remove(id);
+    }
 };
 exports.TopicsController = TopicsController;
 __decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, admin_guard_1.AdminGuard),
     (0, common_1.Post)(),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -53,6 +62,23 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], TopicsController.prototype, "findOne", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, admin_guard_1.AdminGuard),
+    (0, common_1.Patch)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], TopicsController.prototype, "update", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, admin_guard_1.AdminGuard),
+    (0, common_1.Delete)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", void 0)
+], TopicsController.prototype, "remove", null);
 exports.TopicsController = TopicsController = __decorate([
     (0, common_1.Controller)('topics'),
     __metadata("design:paramtypes", [topics_service_1.TopicsService])

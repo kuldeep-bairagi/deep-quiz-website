@@ -28,19 +28,33 @@ NEXT_PUBLIC_API_URL="https://api.yourdomain.com"
 NEXT_PUBLIC_STRIPE_KEY="pk_live_..."
 ```
 
-## 3. Docker Deployment
-You can use the provided `docker-compose.yml` to spin up the entire stack.
+## 3. Deployment Architecture
+
+This project uses a unified **Docker Compose** architecture designed for a single-node VPS (e.g., DigitalOcean Droplet, AWS EC2) or scalable ECS clusters.
+
+### Reverse Proxy (Nginx)
+All traffic routes through an Nginx container exposing port `80` (and easily configured for `443` with Certbot/Let's Encrypt).
+- `/api/*` -> Routes to NestJS Backend on port 3001.
+- `/*` -> Routes to Next.js Frontend on port 3000.
+Static assets (`/_next/static/`) are cached aggressively by Nginx.
+
+### Startup
+Run the following to start the production stack:
 ```bash
-docker-compose up -d --build
+cp .env.example .env
+# Edit .env with your production secrets
+docker-compose build
+docker-compose up -d
 ```
-*Note: In a true production environment, avoid running PostgreSQL and Redis within Docker alongside your stateless web nodes. Point your Docker containers to managed DB instances instead.*
+*Note: The backend Dockerfile automatically runs `npx prisma migrate deploy` before starting the NestJS application.*
 
 ## 4. Security & Compliance
-- **Rate Limiting**: NestJS Throttler is configured to limit brute-force attacks (100 req/min). Adjust this in `app.module.ts` based on expected traffic.
+- **Non-Root Containers**: Both frontend and backend Dockerfiles are configured to run as restricted, non-root users (`node`/`nextjs`).
+- **Rate Limiting**: NestJS Throttler is bound globally, limiting brute-force attacks (100 req/min).
 - **Helmet**: Express Helmet is active, securing HTTP headers (CSP, XSS Protection, HSTS).
-- **CORS**: Ensure `FRONTEND_URL` is set to exactly match your production domain to prevent unauthorized API access.
-- **SSL/TLS**: Docker does not terminate SSL by default. Use an API Gateway, NGINX reverse proxy, or AWS ALB to handle HTTPS termination before traffic hits port 3001.
+- **CORS**: Configured strictly in `main.ts` to only allow traffic from the defined `FRONTEND_URL`.
 
-## 5. Maintenance
-- **Prisma Migrations**: Run `npx prisma migrate deploy` in your deployment pipeline to safely apply schema changes.
-- **Logging**: The Global Exception Filter logs raw errors to stdout. Use a log aggregator like Datadog or CloudWatch to ingest these container logs.
+## 5. CI/CD & Maintenance
+- **GitHub Actions**: The `.github/workflows/main.yml` pipeline automatically lints, tests, and builds the Docker stack to verify readiness on every commit to `main`.
+- **Logging**: Application logs are output to `stdout`. You can view them using `docker-compose logs -f`. For production, it's recommended to configure Docker's logging driver to forward logs to AWS CloudWatch, Datadog, or ELK.
+- **Backups**: Ensure your PostgreSQL data volume (`pgdata`) is backed up regularly. If using a managed database, rely on their automated snapshot features.

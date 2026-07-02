@@ -18,7 +18,7 @@ export declare class SubscriptionsService {
         providerSubscriptionId: string | null;
         cancelAtPeriodEnd: boolean;
     } | null>;
-    checkout(userId: string, provider: 'STRIPE' | 'RAZORPAY', plan: 'PRO' | 'PREMIUM', interval: 'MONTH' | 'YEAR', couponCode?: string): Promise<{
+    checkout(userId: string, provider: 'STRIPE' | 'RAZORPAY', plan: 'BASIC' | 'PRO' | 'PREMIUM', interval: 'MONTH' | 'YEAR', couponCode?: string): Promise<{
         url: any;
     }>;
     cancelSubscription(userId: string): Promise<{

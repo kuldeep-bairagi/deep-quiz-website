@@ -20,7 +20,7 @@ let BillingService = class BillingService {
     async getUserInvoices(userId) {
         return this.prisma.invoice.findMany({
             where: { userId },
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: 'desc' },
         });
     }
     async validateCoupon(code) {

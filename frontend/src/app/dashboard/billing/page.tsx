@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Navbar from '@/components/layout/Navbar';
 import { subscriptionsAPI } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 
 export default function BillingPage() {
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
   
   const [subInfo, setSubInfo] = useState<any>(null);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -19,7 +20,7 @@ export default function BillingPage() {
     }
   }, [isAuthenticated, authLoading]);
 
-  const loadData = async () => {
+  async function loadData() {
     try {
       const [infoRes, invRes] = await Promise.all([
         subscriptionsAPI.getInfo(),
@@ -40,9 +41,10 @@ export default function BillingPage() {
     setActionLoading(true);
     try {
       await subscriptionsAPI.cancel();
+      toast('Subscription cancelled. You will have access until the end of your billing period.', 'success');
       await loadData();
-    } catch (err) {
-      alert('Failed to cancel subscription');
+    } catch (err: any) {
+      toast(err.message || 'Failed to cancel subscription', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -52,8 +54,7 @@ export default function BillingPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-white font-sans flex flex-col">
-      <Navbar />
-      
+            
       <main className="flex-1 max-w-4xl mx-auto w-full px-6 pt-24 pb-12 flex flex-col">
         <h1 className="text-3xl font-black tracking-tight mb-8">Billing & Subscription</h1>
 

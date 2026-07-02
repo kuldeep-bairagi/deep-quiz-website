@@ -1,9 +1,11 @@
 import { SubscriptionsService } from '../application/subscriptions.service';
 import { BillingService } from '../application/billing.service';
+import { StripeService } from '../application/stripe.service';
 export declare class SubscriptionsController {
     private readonly subscriptionsService;
     private readonly billingService;
-    constructor(subscriptionsService: SubscriptionsService, billingService: BillingService);
+    private readonly stripeService;
+    constructor(subscriptionsService: SubscriptionsService, billingService: BillingService, stripeService: StripeService);
     getSubscriptionInfo(req: any): Promise<{
         id: string;
         userId: string;
@@ -14,11 +16,14 @@ export declare class SubscriptionsController {
         providerSubscriptionId: string | null;
         cancelAtPeriodEnd: boolean;
     } | null>;
-    createCheckoutSession(req: any, provider: 'STRIPE' | 'RAZORPAY', plan: 'PRO' | 'PREMIUM', interval: 'MONTH' | 'YEAR', couponCode?: string): Promise<{
+    createCheckoutSession(req: any, provider: 'STRIPE' | 'RAZORPAY', plan: 'BASIC' | 'PRO' | 'PREMIUM', interval: 'MONTH' | 'YEAR', couponCode?: string): Promise<{
         url: any;
     }>;
     cancelSubscription(req: any): Promise<{
         message: string;
+    }>;
+    createPortalSession(req: any): Promise<{
+        url: string;
     }>;
     getInvoices(req: any): Promise<{
         id: string;
@@ -38,7 +43,7 @@ export declare class SubscriptionsController {
         maxUses: number | null;
         timesUsed: number;
     }>;
-    handleStripeWebhook(body: any): Promise<{
+    handleStripeWebhook(req: any, signature: string): Promise<{
         received: boolean;
     }>;
     handleRazorpayWebhook(body: any): Promise<{

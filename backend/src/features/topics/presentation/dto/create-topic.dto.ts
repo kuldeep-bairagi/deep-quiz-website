@@ -1,4 +1,12 @@
-import { IsString, IsNotEmpty, IsOptional, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+} from 'class-validator';
 
 export class CreateTopicDto {
   @IsString()
@@ -12,4 +20,18 @@ export class CreateTopicDto {
   @IsUUID()
   @IsNotEmpty()
   categoryId: string;
+
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  sortOrder?: number;
+
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  estimatedMinutes?: number;
+
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 }

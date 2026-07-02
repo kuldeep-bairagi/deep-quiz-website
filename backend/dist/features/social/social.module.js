@@ -19,7 +19,7 @@ exports.SocialModule = SocialModule = __decorate([
         imports: [prisma_module_1.PrismaModule],
         controllers: [social_controller_1.SocialController],
         providers: [social_service_1.SocialService],
-        exports: [social_service_1.SocialService]
+        exports: [social_service_1.SocialService],
     })
 ], SocialModule);
 //# sourceMappingURL=social.module.js.map

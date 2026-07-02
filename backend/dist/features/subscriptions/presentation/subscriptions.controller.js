@@ -16,13 +16,16 @@ exports.SubscriptionsController = void 0;
 const common_1 = require("@nestjs/common");
 const subscriptions_service_1 = require("../application/subscriptions.service");
 const billing_service_1 = require("../application/billing.service");
+const stripe_service_1 = require("../application/stripe.service");
 const jwt_auth_guard_1 = require("../../auth/presentation/guards/jwt-auth.guard");
 let SubscriptionsController = class SubscriptionsController {
     subscriptionsService;
     billingService;
-    constructor(subscriptionsService, billingService) {
+    stripeService;
+    constructor(subscriptionsService, billingService, stripeService) {
         this.subscriptionsService = subscriptionsService;
         this.billingService = billingService;
+        this.stripeService = stripeService;
     }
     getSubscriptionInfo(req) {
         return this.subscriptionsService.getSubscriptionInfo(req.user.id);
@@ -33,14 +36,24 @@ let SubscriptionsController = class SubscriptionsController {
     cancelSubscription(req) {
         return this.subscriptionsService.cancelSubscription(req.user.id);
     }
+    createPortalSession(req) {
+        return this.stripeService.createBillingPortalSession(req.user.id);
+    }
     getInvoices(req) {
         return this.billingService.getUserInvoices(req.user.id);
     }
     validateCoupon(code) {
         return this.billingService.validateCoupon(code);
     }
-    handleStripeWebhook(body) {
-        return this.subscriptionsService.handleStripeWebhook(body);
+    async handleStripeWebhook(req, signature) {
+        let event;
+        try {
+            event = await this.stripeService.verifyWebhookSignature(req.rawBody || req.body, signature);
+        }
+        catch (err) {
+            throw new Error(`Webhook Error: ${err.message}`);
+        }
+        return this.subscriptionsService.handleStripeWebhook(event);
     }
     handleRazorpayWebhook(body) {
         return this.subscriptionsService.handleRazorpayWebhook(body);
@@ -76,6 +89,14 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], SubscriptionsController.prototype, "cancelSubscription", null);
 __decorate([
+    (0, common_1.Post)('portal'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], SubscriptionsController.prototype, "createPortalSession", null);
+__decorate([
     (0, common_1.Get)('invoices'),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     __param(0, (0, common_1.Req)()),
@@ -93,10 +114,11 @@ __decorate([
 ], SubscriptionsController.prototype, "validateCoupon", null);
 __decorate([
     (0, common_1.Post)('webhook/stripe'),
-    __param(0, (0, common_1.Body)()),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Headers)('stripe-signature')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
 ], SubscriptionsController.prototype, "handleStripeWebhook", null);
 __decorate([
     (0, common_1.Post)('webhook/razorpay'),
@@ -108,6 +130,7 @@ __decorate([
 exports.SubscriptionsController = SubscriptionsController = __decorate([
     (0, common_1.Controller)('subscriptions'),
     __metadata("design:paramtypes", [subscriptions_service_1.SubscriptionsService,
-        billing_service_1.BillingService])
+        billing_service_1.BillingService,
+        stripe_service_1.StripeService])
 ], SubscriptionsController);
 //# sourceMappingURL=subscriptions.controller.js.map

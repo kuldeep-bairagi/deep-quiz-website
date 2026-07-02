@@ -7,4 +7,8 @@ export declare class StripeService {
         url: string | null;
     }>;
     cancelSubscription(userId: string): Promise<void>;
+    createBillingPortalSession(userId: string): Promise<{
+        url: string;
+    }>;
+    verifyWebhookSignature(payload: any, signature: string): Promise<import("node_modules/stripe/cjs/resources/Events").Event>;
 }

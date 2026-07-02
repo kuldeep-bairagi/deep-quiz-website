@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import { aiAPI, quizAPI } from '@/lib/api';
-import Navbar from '@/components/layout/Navbar';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Brain, TrendingDown, BookOpen, Layers } from 'lucide-react';
 
 export default function StudyHub() {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { toast } = useToast();
   const router = useRouter();
   
   const [analysis, setAnalysis] = useState<any>(null);
@@ -25,6 +26,18 @@ export default function StudyHub() {
   const [activeTab, setActiveTab] = useState<'analysis' | 'plan' | 'flashcards'>('analysis');
 
   useEffect(() => {
+    async function loadData() {
+      try {
+        const aRes = await aiAPI.getAnalysis(user!.id);
+        setAnalysis(aRes);
+        
+        const tRes = await quizAPI.getTopics();
+        setTopics(tRes);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
     if (!isLoading && !isAuthenticated) {
       router.push('/login');
       return;
@@ -32,19 +45,7 @@ export default function StudyHub() {
     if (user) {
       loadData();
     }
-  }, [isLoading, isAuthenticated, user]);
-
-  const loadData = async () => {
-    try {
-      const aRes = await aiAPI.getAnalysis(user!.id);
-      setAnalysis(aRes);
-      
-      const tRes = await quizAPI.getTopics();
-      setTopics(tRes);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  }, [isLoading, isAuthenticated, user, router]);
 
   const handleGeneratePlan = async () => {
     setIsGeneratingPlan(true);
@@ -52,8 +53,9 @@ export default function StudyHub() {
       const res = await aiAPI.generateStudyPlan();
       setStudyPlan(res);
       setActiveTab('plan');
+      toast('Study plan generated successfully!', 'success');
     } catch (err: any) {
-      alert(err.message);
+      toast(err.message, 'error');
     } finally {
       setIsGeneratingPlan(false);
     }
@@ -68,7 +70,7 @@ export default function StudyHub() {
       setIsFlipped(false);
       setActiveTab('flashcards');
     } catch (err: any) {
-      alert(err.message);
+      toast(err.message, 'error');
     } finally {
       setIsGeneratingFlashcards(false);
     }
@@ -77,179 +79,233 @@ export default function StudyHub() {
   if (isLoading || !user) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-white font-sans">
-      <Navbar />
+    <div className="container" style={{ padding: 'var(--space-8) var(--space-4)', minHeight: 'calc(100vh - var(--nav-height))' }}>
       
-      <main className="max-w-6xl mx-auto px-6 pt-24 pb-12">
-        <div className="flex flex-col md:flex-row items-start justify-between gap-8 mb-12">
-          <div>
-            <h1 className="text-4xl font-black bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-blue-500 mb-2">
-              AI Study Hub
-            </h1>
-            <p className="text-white/60 text-lg">Personalized learning paths driven by Gemini AI.</p>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-4)', marginBottom: 'var(--space-8)' }}>
+        <div>
+          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 'var(--space-2)' }}>
+            AI Study Hub
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 16 }}>Personalized learning paths driven by Gemini AI.</p>
+        </div>
+        
+        <div style={{ display: 'flex', gap: 'var(--space-2)', background: 'var(--bg-surface-1)', padding: 'var(--space-2)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-default)' }}>
+          <button 
+            onClick={() => setActiveTab('analysis')} 
+            className={`btn ${activeTab === 'analysis' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minWidth: 100 }}
+          >
+            Analysis
+          </button>
+          <button 
+            onClick={() => setActiveTab('plan')} 
+            className={`btn ${activeTab === 'plan' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minWidth: 100 }}
+          >
+            Study Plan
+          </button>
+          <button 
+            onClick={() => setActiveTab('flashcards')} 
+            className={`btn ${activeTab === 'flashcards' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minWidth: 100 }}
+          >
+            Flashcards
+          </button>
+        </div>
+      </div>
+
+      {/* ANALYSIS TAB */}
+      {activeTab === 'analysis' && (
+        <div className="grid-2">
+          {/* Weak Topics */}
+          <div className="card">
+            <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 'var(--space-6)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              <TrendingDown size={20} style={{ color: 'var(--error)' }} />
+              Weak Topic Detection
+            </h3>
+            {analysis?.mistakesByTopic && Object.keys(analysis.mistakesByTopic).length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+                {Object.entries(analysis.mistakesByTopic).map(([topic, count]: any) => (
+                  <div key={topic}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                      <span>{topic}</span>
+                      <span style={{ color: 'var(--error)' }}>{count} mistakes</span>
+                    </div>
+                    <div style={{ height: 8, width: '100%', background: 'var(--bg-surface-3)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', background: 'var(--error)', width: `${Math.min((count/10)*100, 100)}%`, borderRadius: 'var(--radius-full)' }}></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ color: 'var(--text-tertiary)', textAlign: 'center', padding: 'var(--space-8) 0', fontSize: 14 }}>
+                Take more quizzes to generate weakness data!
+              </p>
+            )}
           </div>
-          
-          <div className="flex gap-4 bg-white/5 p-2 rounded-xl border border-white/10">
-            <button onClick={() => setActiveTab('analysis')} className={`px-6 py-2 rounded-lg font-bold transition-all ${activeTab === 'analysis' ? 'bg-purple-500 text-white' : 'hover:bg-white/10'}`}>Analysis</button>
-            <button onClick={() => setActiveTab('plan')} className={`px-6 py-2 rounded-lg font-bold transition-all ${activeTab === 'plan' ? 'bg-purple-500 text-white' : 'hover:bg-white/10'}`}>Study Plan</button>
-            <button onClick={() => setActiveTab('flashcards')} className={`px-6 py-2 rounded-lg font-bold transition-all ${activeTab === 'flashcards' ? 'bg-purple-500 text-white' : 'hover:bg-white/10'}`}>Flashcards</button>
+
+          {/* AI Performance Analysis */}
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--accent)', background: 'var(--bg-surface-2)' }}>
+            <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 'var(--space-6)', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              <Brain size={20} style={{ color: 'var(--accent)' }} />
+              Gemini Analysis
+            </h3>
+            <div style={{ flex: 1, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 'var(--space-6)', fontSize: 14 }}>
+              {analysis ? analysis.analysis : 'Loading AI analysis...'}
+            </div>
+            <button 
+              onClick={handleGeneratePlan}
+              disabled={isGeneratingPlan}
+              className="btn btn-primary"
+              style={{ width: '100%', padding: 'var(--space-4)', fontSize: 16 }}
+            >
+              {isGeneratingPlan ? 'Generating 7-Day Plan...' : 'Generate Personalized Study Plan'}
+            </button>
           </div>
         </div>
+      )}
 
-        <AnimatePresence mode="wait">
-          
-          {/* ANALYSIS TAB */}
-          {activeTab === 'analysis' && (
-            <motion.div key="analysis" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0}}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                
-                {/* Weak Topics */}
-                <div className="bg-white/5 border border-white/10 p-8 rounded-3xl">
-                  <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">📉 Weak Topic Detection</h3>
-                  {analysis?.mistakesByTopic && Object.keys(analysis.mistakesByTopic).length > 0 ? (
-                    <div className="space-y-4">
-                      {Object.entries(analysis.mistakesByTopic).map(([topic, count]: any) => (
-                        <div key={topic}>
-                          <div className="flex justify-between text-sm font-bold mb-1">
-                            <span>{topic}</span>
-                            <span className="text-red-400">{count} mistakes</span>
-                          </div>
-                          <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                            <div className="h-full bg-red-500" style={{ width: `${Math.min((count/10)*100, 100)}%` }}></div>
-                          </div>
-                        </div>
-                      ))}
+      {/* STUDY PLAN TAB */}
+      {activeTab === 'plan' && (
+        <div>
+          {!studyPlan ? (
+            <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-8)' }}>
+              <BookOpen size={48} style={{ color: 'var(--text-tertiary)', margin: '0 auto var(--space-4)' }} />
+              <h3 style={{ fontSize: 20, fontWeight: 600, marginBottom: 'var(--space-3)' }}>No Active Study Plan</h3>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: 'var(--space-6)', fontSize: 14 }}>Generate a plan from the Analysis tab.</p>
+              <button onClick={() => setActiveTab('analysis')} className="btn btn-primary">Go to Analysis</button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+              <h2 style={{ fontSize: 24, fontWeight: 600 }}>Your 7-Day AI Study Timeline</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                {studyPlan.content.map((day: any, i: number) => (
+                  <div key={i} className="card" style={{ display: 'flex', gap: 'var(--space-6)' }}>
+                    <div style={{ 
+                      background: 'var(--accent-light)', color: 'var(--accent)', 
+                      width: 64, height: 64, borderRadius: 'var(--radius-md)', 
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', 
+                      flexShrink: 0 
+                    }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>Day</span>
+                      <span style={{ fontSize: 24, fontWeight: 800 }}>{day.day}</span>
                     </div>
-                  ) : (
-                    <p className="text-white/50 text-center py-8">Take more quizzes to generate weakness data!</p>
-                  )}
-                </div>
-
-                {/* AI Performance Analysis */}
-                <div className="bg-gradient-to-br from-purple-900/40 to-blue-900/40 border border-purple-500/30 p-8 rounded-3xl flex flex-col">
-                  <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">🧠 Gemini Analysis</h3>
-                  <div className="flex-1 text-white/80 leading-relaxed mb-8">
-                    {analysis ? analysis.analysis : 'Loading AI analysis...'}
+                    <div>
+                      <h4 style={{ fontSize: 18, fontWeight: 600, marginBottom: 'var(--space-3)', color: 'var(--text-primary)' }}>{day.topic}</h4>
+                      <ul style={{ listStyle: 'disc', listStylePosition: 'inside', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 14 }}>
+                        {day.activities.map((act: string, j: number) => (
+                          <li key={j}>{act}</li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                  <button 
-                    onClick={handleGeneratePlan}
-                    disabled={isGeneratingPlan}
-                    className="w-full py-4 bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] rounded-xl font-bold text-lg disabled:opacity-50 transition-colors"
-                  >
-                    {isGeneratingPlan ? 'Generating 7-Day Plan...' : 'Generate Personalized Study Plan'}
-                  </button>
-                </div>
+                ))}
               </div>
-            </motion.div>
+            </div>
           )}
+        </div>
+      )}
 
-          {/* STUDY PLAN TAB */}
-          {activeTab === 'plan' && (
-            <motion.div key="plan" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0}}>
-              {!studyPlan ? (
-                <div className="text-center py-20 bg-white/5 border border-white/10 rounded-3xl">
-                  <h3 className="text-2xl font-bold mb-4">No Active Study Plan</h3>
-                  <p className="text-white/50 mb-8">Generate a plan from the Analysis tab.</p>
-                  <button onClick={() => setActiveTab('analysis')} className="px-8 py-3 bg-purple-500 rounded-xl font-bold">Go to Analysis</button>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  <h2 className="text-2xl font-bold">Your 7-Day AI Study Timeline</h2>
-                  <div className="grid gap-4">
-                    {studyPlan.content.map((day: any, i: number) => (
-                      <div key={i} className="bg-white/5 border border-white/10 p-6 rounded-2xl flex gap-6 hover:bg-white/10 transition-colors">
-                        <div className="bg-purple-500/20 text-purple-400 w-16 h-16 rounded-xl flex flex-col items-center justify-center shrink-0">
-                          <span className="text-xs font-bold uppercase tracking-widest">Day</span>
-                          <span className="text-2xl font-black">{day.day}</span>
-                        </div>
-                        <div>
-                          <h4 className="text-xl font-bold mb-2 text-white">{day.topic}</h4>
-                          <ul className="list-disc list-inside text-white/60 space-y-1">
-                            {day.activities.map((act: string, j: number) => (
-                              <li key={j}>{act}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {/* FLASHCARDS TAB */}
-          {activeTab === 'flashcards' && (
-            <motion.div key="flashcards" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0}}>
-              {activeFlashcards.length === 0 ? (
-                <div className="text-center py-20 bg-white/5 border border-white/10 rounded-3xl">
-                  <h3 className="text-2xl font-bold mb-8">Generate AI Flashcards</h3>
-                  <div className="max-w-md mx-auto grid gap-4">
-                    {topics.map(t => (
-                      <button 
-                        key={t.id}
-                        onClick={() => handleGenerateFlashcards(t.id)}
-                        disabled={isGeneratingFlashcards}
-                        className="p-4 bg-white/10 hover:bg-purple-500 rounded-xl font-bold transition-colors text-left flex justify-between items-center"
-                      >
-                        {t.name}
-                        <span>&rarr;</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center">
-                  <div className="mb-8 flex justify-between w-full max-w-2xl items-center">
-                    <span className="font-bold text-white/50">Card {flashcardIndex + 1} of {activeFlashcards.length}</span>
-                    <button onClick={() => setActiveFlashcards([])} className="px-4 py-2 bg-white/10 rounded-lg text-sm font-bold">Choose Topic</button>
+      {/* FLASHCARDS TAB */}
+      {activeTab === 'flashcards' && (
+        <div>
+          {activeFlashcards.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-8)' }}>
+              <Layers size={48} style={{ color: 'var(--text-tertiary)', margin: '0 auto var(--space-4)' }} />
+              <h3 style={{ fontSize: 24, fontWeight: 600, marginBottom: 'var(--space-8)' }}>Generate AI Flashcards</h3>
+              <div style={{ maxWidth: 450, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                {topics.map(t => (
+                  <button 
+                    key={t.id}
+                    onClick={() => handleGenerateFlashcards(t.id)}
+                    disabled={isGeneratingFlashcards}
+                    className="btn btn-secondary"
+                    style={{ padding: 'var(--space-4)', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', fontSize: 16 }}
+                  >
+                    <span style={{ fontWeight: 500 }}>{t.name}</span>
+                    <span style={{ color: 'var(--text-tertiary)' }}>&rarr;</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{ marginBottom: 'var(--space-6)', display: 'flex', justifyContent: 'space-between', width: '100%', maxWidth: 700, alignItems: 'center' }}>
+                <span style={{ fontWeight: 600, color: 'var(--text-secondary)', fontSize: 14 }}>
+                  Card {flashcardIndex + 1} of {activeFlashcards.length}
+                </span>
+                <button onClick={() => setActiveFlashcards([])} className="btn btn-secondary btn-sm">
+                  Choose Topic
+                </button>
+              </div>
+              
+              {/* Flip Card UI */}
+              <div 
+                style={{ width: '100%', maxWidth: 700, height: 400, position: 'relative', perspective: 1000, cursor: 'pointer' }} 
+                onClick={() => setIsFlipped(!isFlipped)}
+              >
+                <div 
+                  style={{ 
+                    width: '100%', height: '100%', position: 'relative', 
+                    transformStyle: 'preserve-3d', transition: 'transform 0.5s ease',
+                    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
+                  }}
+                >
+                  {/* Front */}
+                  <div style={{ 
+                    position: 'absolute', inset: 0, backfaceVisibility: 'hidden', 
+                    background: 'var(--accent)', borderRadius: 'var(--radius-xl)', 
+                    padding: 'var(--space-12)', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                    textAlign: 'center', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' 
+                  }}>
+                    <h2 style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.2, color: '#fff' }}>
+                      {activeFlashcards[flashcardIndex].front}
+                    </h2>
+                    <div style={{ position: 'absolute', bottom: 'var(--space-6)', color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                      Click to flip
+                    </div>
                   </div>
                   
-                  {/* Flip Card UI */}
-                  <div className="w-full max-w-2xl h-96 relative perspective-1000 cursor-pointer" onClick={() => setIsFlipped(!isFlipped)}>
-                    <motion.div 
-                      className="w-full h-full preserve-3d relative transition-all duration-500 ease-in-out"
-                      animate={{ rotateY: isFlipped ? 180 : 0 }}
-                    >
-                      {/* Front */}
-                      <div className="absolute inset-0 backface-hidden bg-gradient-to-br from-blue-600 to-purple-600 rounded-3xl p-12 flex items-center justify-center text-center shadow-2xl">
-                        <h2 className="text-3xl md:text-4xl font-black leading-tight">
-                          {activeFlashcards[flashcardIndex].front}
-                        </h2>
-                        <div className="absolute bottom-6 text-white/50 text-sm font-bold tracking-widest uppercase">Click to flip</div>
-                      </div>
-                      
-                      {/* Back */}
-                      <div className="absolute inset-0 backface-hidden bg-white text-black rounded-3xl p-12 flex items-center justify-center text-center shadow-2xl" style={{ transform: 'rotateY(180deg)' }}>
-                        <p className="text-2xl font-medium leading-relaxed">
-                          {activeFlashcards[flashcardIndex].back}
-                        </p>
-                      </div>
-                    </motion.div>
-                  </div>
-
-                  <div className="flex gap-4 mt-12">
-                    <button 
-                      onClick={() => { setFlashcardIndex(prev => Math.max(0, prev - 1)); setIsFlipped(false); }}
-                      disabled={flashcardIndex === 0}
-                      className="px-8 py-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold disabled:opacity-30"
-                    >
-                      &larr; Previous
-                    </button>
-                    <button 
-                      onClick={() => { setFlashcardIndex(prev => Math.min(activeFlashcards.length - 1, prev + 1)); setIsFlipped(false); }}
-                      disabled={flashcardIndex === activeFlashcards.length - 1}
-                      className="px-8 py-4 bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] rounded-xl font-bold disabled:opacity-30"
-                    >
-                      Next &rarr;
-                    </button>
+                  {/* Back */}
+                  <div style={{ 
+                    position: 'absolute', inset: 0, backfaceVisibility: 'hidden', 
+                    background: 'var(--bg-surface-1)', color: 'var(--text-primary)', 
+                    borderRadius: 'var(--radius-xl)', padding: 'var(--space-12)', 
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', 
+                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', border: '1px solid var(--border-default)',
+                    transform: 'rotateY(180deg)' 
+                  }}>
+                    <p style={{ fontSize: 24, fontWeight: 500, lineHeight: 1.6 }}>
+                      {activeFlashcards[flashcardIndex].back}
+                    </p>
                   </div>
                 </div>
-              )}
-            </motion.div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 'var(--space-4)', marginTop: 'var(--space-8)' }}>
+                <button 
+                  onClick={() => { setFlashcardIndex(prev => Math.max(0, prev - 1)); setIsFlipped(false); }}
+                  disabled={flashcardIndex === 0}
+                  className="btn btn-secondary"
+                  style={{ padding: 'var(--space-4) var(--space-8)', opacity: flashcardIndex === 0 ? 0.3 : 1 }}
+                >
+                  &larr; Previous
+                </button>
+                <button 
+                  onClick={() => { setFlashcardIndex(prev => Math.min(activeFlashcards.length - 1, prev + 1)); setIsFlipped(false); }}
+                  disabled={flashcardIndex === activeFlashcards.length - 1}
+                  className="btn btn-primary"
+                  style={{ padding: 'var(--space-4) var(--space-8)', opacity: flashcardIndex === activeFlashcards.length - 1 ? 0.3 : 1 }}
+                >
+                  Next &rarr;
+                </button>
+              </div>
+            </div>
           )}
-        </AnimatePresence>
-      </main>
+        </div>
+      )}
+
     </div>
   );
 }

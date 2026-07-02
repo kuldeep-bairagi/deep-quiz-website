@@ -10,16 +10,22 @@ export class SubscriptionsService {
     private prisma: PrismaService,
     private stripeService: StripeService,
     private razorpayService: RazorpayService,
-    private billingService: BillingService
+    private billingService: BillingService,
   ) {}
 
   async getSubscriptionInfo(userId: string) {
     return this.prisma.subscription.findUnique({
-      where: { userId }
+      where: { userId },
     });
   }
 
-  async checkout(userId: string, provider: 'STRIPE' | 'RAZORPAY', plan: 'PRO' | 'PREMIUM', interval: 'MONTH' | 'YEAR', couponCode?: string) {
+  async checkout(
+    userId: string,
+    provider: 'STRIPE' | 'RAZORPAY',
+    plan: 'BASIC' | 'PRO' | 'PREMIUM',
+    interval: 'MONTH' | 'YEAR',
+    couponCode?: string,
+  ) {
     let couponId = undefined;
     if (couponCode) {
       const coupon = await this.billingService.validateCoupon(couponCode);
@@ -27,15 +33,27 @@ export class SubscriptionsService {
     }
 
     if (provider === 'STRIPE') {
-      return this.stripeService.createCheckoutSession(userId, plan, interval, couponId);
+      return this.stripeService.createCheckoutSession(
+        userId,
+        plan,
+        interval,
+        couponId,
+      );
     } else if (provider === 'RAZORPAY') {
-      return this.razorpayService.createSubscriptionLink(userId, plan, interval, couponId);
+      return this.razorpayService.createSubscriptionLink(
+        userId,
+        plan,
+        interval,
+        couponId,
+      );
     }
     throw new BadRequestException('Invalid provider');
   }
 
   async cancelSubscription(userId: string) {
-    const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
     if (!sub) throw new BadRequestException('No active subscription');
 
     if (sub.provider === 'STRIPE') {
@@ -46,7 +64,7 @@ export class SubscriptionsService {
       // Fallback
       await this.prisma.subscription.update({
         where: { userId },
-        data: { cancelAtPeriodEnd: true }
+        data: { cancelAtPeriodEnd: true },
       });
     }
 
@@ -59,18 +77,35 @@ export class SubscriptionsService {
       const session = event.data.object;
       const userId = session.client_reference_id;
       const subId = session.subscription;
-      
+
       if (userId) {
+        // Stripe webhook metadata
+        const plan = session.subscription_details?.metadata?.plan || session.metadata?.plan || 'PRO';
+
         await this.prisma.subscription.upsert({
           where: { userId },
-          update: { plan: 'PRO', status: 'ACTIVE', provider: 'STRIPE', providerSubscriptionId: subId, cancelAtPeriodEnd: false },
-          create: { userId, plan: 'PRO', status: 'ACTIVE', provider: 'STRIPE', providerSubscriptionId: subId },
+          update: {
+            plan,
+            status: 'ACTIVE',
+            provider: 'STRIPE',
+            providerSubscriptionId: subId,
+            cancelAtPeriodEnd: false,
+          },
+          create: {
+            userId,
+            plan,
+            status: 'ACTIVE',
+            provider: 'STRIPE',
+            providerSubscriptionId: subId,
+          },
         });
       }
     } else if (event.type === 'invoice.payment_succeeded') {
       const invoice = event.data.object;
       const customerEmail = invoice.customer_email;
-      const user = await this.prisma.user.findUnique({ where: { email: customerEmail } });
+      const user = await this.prisma.user.findUnique({
+        where: { email: customerEmail },
+      });
       if (user) {
         await this.prisma.invoice.create({
           data: {
@@ -79,8 +114,8 @@ export class SubscriptionsService {
             currency: invoice.currency.toUpperCase(),
             status: 'PAID',
             invoiceUrl: invoice.hosted_invoice_url,
-            provider: 'STRIPE'
-          }
+            provider: 'STRIPE',
+          },
         });
       }
     }
@@ -95,8 +130,20 @@ export class SubscriptionsService {
       if (userId) {
         await this.prisma.subscription.upsert({
           where: { userId },
-          update: { plan: 'PRO', status: 'ACTIVE', provider: 'RAZORPAY', providerSubscriptionId: sub.id, cancelAtPeriodEnd: false },
-          create: { userId, plan: 'PRO', status: 'ACTIVE', provider: 'RAZORPAY', providerSubscriptionId: sub.id },
+          update: {
+            plan: 'PRO',
+            status: 'ACTIVE',
+            provider: 'RAZORPAY',
+            providerSubscriptionId: sub.id,
+            cancelAtPeriodEnd: false,
+          },
+          create: {
+            userId,
+            plan: 'PRO',
+            status: 'ACTIVE',
+            provider: 'RAZORPAY',
+            providerSubscriptionId: sub.id,
+          },
         });
 
         // Create Invoice
@@ -106,8 +153,8 @@ export class SubscriptionsService {
             amount: event.payload.payment.entity.amount / 100,
             currency: event.payload.payment.entity.currency,
             status: 'PAID',
-            provider: 'RAZORPAY'
-          }
+            provider: 'RAZORPAY',
+          },
         });
       }
     }
